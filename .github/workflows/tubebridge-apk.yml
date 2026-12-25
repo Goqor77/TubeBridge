@@ -116,7 +116,11 @@ jobs:
               exit 1
             fi
             printf '%s\n' "$info"
-            fingerprint=$(printf '%s\n' "$info" | sed -nE 's/^[[:space:]]*Signer (#[0-9]+|\([^)]*\)) certificate SHA-256 digest:[[:space:]]*([0-9a-fA-F]{64})[[:space:]]*$/\2/p' | tr 'A-F' 'a-f' | sort -u)
+            if ! grep -Eq '^Number of signers:[[:space:]]*1[[:space:]]*$' <<< "$info"; then
+              echo "::error::Expected exactly one APK signer: $apk"
+              exit 1
+            fi
+            fingerprint=$(printf '%s\n' "$info" | sed -nE 's/^[[:space:]]*(Signer (#[0-9]+|\([^)]*\))|V[1-4](\.[0-9]+)? Signer( #[0-9]+)?:)[[:space:]]+certificate SHA-256 digest:[[:space:]]*([0-9a-fA-F]{64})[[:space:]]*$/\5/p' | tr 'A-F' 'a-f' | sort -u)
             if ! [[ "$fingerprint" =~ ^[a-f0-9]{64}$ ]]; then
               echo "::error::Expected one unique SHA-256 signing certificate in $apk"
               exit 1
