@@ -2,6 +2,8 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -109,7 +111,15 @@ public class ComplexImageView extends RelativeLayout {
             return;
         }
 
-        mBadgeText.setBackgroundColor(color);
+        TypedValue style = new TypedValue();
+        if (getContext().getTheme().resolveAttribute(R.attr.tubeCardStyle, style, true) && style.data != 0) {
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(color == Color.BLACK ? 0xE6000000 : color);
+            background.setCornerRadius(4 * getResources().getDisplayMetrics().density);
+            mBadgeText.setBackground(background);
+        } else {
+            mBadgeText.setBackgroundColor(color);
+        }
     }
 
     /**

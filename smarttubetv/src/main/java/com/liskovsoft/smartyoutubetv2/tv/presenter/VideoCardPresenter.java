@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.os.Build.VERSION;
 import android.util.Pair;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -39,6 +40,7 @@ public class VideoCardPresenter extends LongClickPresenter {
     private int mDefaultTextColor = -1;
     private int mSelectedBackgroundColor = -1;
     private int mSelectedTextColor = -1;
+    private boolean mTubeCardStyle;
     private int mCardPreviewType;
     private int mThumbQuality;
     private int mWidth;
@@ -47,6 +49,9 @@ public class VideoCardPresenter extends LongClickPresenter {
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
         Context context = parent.getContext();
+        TypedValue tubeStyle = new TypedValue();
+        mTubeCardStyle = VERSION.SDK_INT >= 21 && context.getTheme().resolveAttribute(
+                R.attr.tubeCardStyle, tubeStyle, true) && tubeStyle.data != 0;
 
         mDefaultBackgroundColor =
             ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground));
@@ -75,6 +80,13 @@ public class VideoCardPresenter extends LongClickPresenter {
             }
         };
 
+        if (mTubeCardStyle) {
+            View thumbnail = cardView.findViewById(R.id.main_image_wrapper);
+            if (thumbnail != null) {
+                thumbnail.setBackgroundResource(R.drawable.tube_thumbnail_base);
+                thumbnail.setClipToOutline(true);
+            }
+        }
         cardView.setTitleLinesNum(isCardMultilineTitleEnabled ? 2 : 1);
         cardView.setContentLinesNum(isCardMultilineSubtitleEnabled ? 2 : 1);
         cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled);
@@ -95,6 +107,15 @@ public class VideoCardPresenter extends LongClickPresenter {
     private void updateCardBackgroundColor(ComplexImageCardView view, boolean selected) {
         int backgroundColor = selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
         int textColor = selected ? mSelectedTextColor : mDefaultTextColor;
+        if (mTubeCardStyle) {
+            backgroundColor = mDefaultBackgroundColor;
+            textColor = mDefaultTextColor;
+            View image = view.findViewById(R.id.main_image_wrapper);
+            if (image != null && VERSION.SDK_INT >= 23) {
+                image.setForeground(selected ? ContextCompat.getDrawable(view.getContext(),
+                        R.drawable.tube_thumbnail_focus) : null);
+            }
+        }
 
         // Both background colors should be set because the view's
         // background is temporarily visible during animations.
@@ -112,7 +133,8 @@ public class VideoCardPresenter extends LongClickPresenter {
         }
         TextView contentText = view.findViewById(R.id.content_text);
         if (contentText != null) {
-            contentText.setTextColor(textColor);
+            contentText.setTextColor(mTubeCardStyle ? ContextCompat.getColor(view.getContext(),
+                    R.color.tube_metadata) : textColor);
         }
     }
 

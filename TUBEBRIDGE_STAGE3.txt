@@ -1,0 +1,8 @@
+TubeBridge 0.2.0 - cumulative development overlay (not a full repository or APK)
+Maintainer: Hamato Yoshi. Original SmartTube copyright and licenses remain in effect.
+Apply to original SmartTube 33.02 with pinned Git submodules, or to the Stage 2 checkout.
+Includes earlier Stage 2 changes, focus-state sidebar, rounded thumbnails and badges, spacing, and new stfdroid icon/banner/logo resources.
+Existing Leanback navigation remains; always-visible collapsed rail, player redesign, search, and Shorts redesign are not implemented.
+Build: GitHub Actions > TubeBridge APK Builder > Run workflow.
+Debug signing remains temporary; if installing an update fails because of different signatures, uninstalling deletes local data. Back up first.
+Static validation only; no Android SDK, Gradle dependency resolution, compilation or device tests performed.

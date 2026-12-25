@@ -49,6 +49,13 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
     }
 
     public void start(boolean forceCheck) {
+        if ("app.tubebridge.tv".equals(getContext().getPackageName())) {
+            if (forceCheck) {
+                MessageHelpers.showMessage(getContext(), R.string.update_not_found);
+            }
+            onFinish();
+            return;
+        }
         mIsForceCheck = forceCheck;
 
         if (forceCheck) {

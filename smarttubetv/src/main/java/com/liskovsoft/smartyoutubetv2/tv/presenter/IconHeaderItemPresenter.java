@@ -2,6 +2,8 @@ package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
+import android.util.TypedValue;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -30,6 +32,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     private final int mResId;
     private final String mIconUrl;
     private Drawable mDefaultIcon;
+    private boolean mTubeStyle;
 
     public IconHeaderItemPresenter(int resId, String iconUrl) {
         mResId = resId;
@@ -44,8 +47,17 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
                 .getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mDefaultIcon = new ColorDrawable(ContextCompat.getColor(viewGroup.getContext(), R.color.lb_grey));
 
-        View view = inflater.inflate(R.layout.icon_header_item, null);
-        view.setAlpha(mUnselectedAlpha); // Initialize icons to be at half-opacity.
+        View view = inflater.inflate(R.layout.icon_header_item, viewGroup, false);
+        TypedValue style = new TypedValue();
+        mTubeStyle = viewGroup.getContext().getTheme().resolveAttribute(R.attr.tubeCardStyle, style, true)
+                && style.data != 0;
+        if (mTubeStyle) {
+            view.setBackgroundResource(R.drawable.tube_sidebar_item);
+            TextView label = view.findViewById(R.id.header_label);
+            label.setDuplicateParentStateEnabled(true);
+            label.setTextColor(ContextCompat.getColorStateList(view.getContext(), R.color.tube_sidebar_text));
+        }
+        view.setAlpha(mTubeStyle ? 1f : mUnselectedAlpha); // Initialize icons to be at half-opacity.
 
         return new ViewHolder(view);
     }
@@ -65,6 +77,13 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
         ImageView iconView = rootView.findViewById(R.id.header_icon);
         if (iconView != null) {
+            if (mTubeStyle) {
+                iconView.setDuplicateParentStateEnabled(true);
+                // Preserve the colors of actual channel avatars.
+                ColorStateList tint = mIconUrl == null ? ContextCompat.getColorStateList(rootView.getContext(),
+                        R.color.tube_sidebar_text) : null;
+                iconView.setImageTintList(tint);
+            }
             if (mIconUrl != null) {
                 Glide.with(rootView.getContext())
                         .load(mIconUrl)
@@ -94,7 +113,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     // mUnselectAlpha, and also assumes the xml inflation will return a RowHeaderView.
     @Override
     protected void onSelectLevelChanged(RowHeaderPresenter.ViewHolder holder) {
-        holder.view.setAlpha(mUnselectedAlpha + holder.getSelectLevel() *
+        holder.view.setAlpha(mTubeStyle ? 1f : mUnselectedAlpha + holder.getSelectLevel() *
                 (1.0f - mUnselectedAlpha));
     }
 
