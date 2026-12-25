@@ -37,23 +37,28 @@ public class CommentsController extends BasePlayerController {
     }
 
     @Override
+    public void onNewVideo(com.liskovsoft.smartyoutubetv2.common.app.models.data.Video item) {
+        disposeActions();
+        mCommentsKey = null;
+        mLiveChatKey = null;
+        if (getPlayer() != null) getPlayer().setDiscussionAvailability(false, false);
+    }
+
+    @Override
     public void onMetadata(MediaItemMetadata metadata) {
         mLiveChatKey = metadata != null && metadata.getLiveChatKey() != null ? metadata.getLiveChatKey() : null;
         mCommentsKey = metadata != null && metadata.getCommentsKey() != null ? metadata.getCommentsKey() : null;
         mTitle = metadata != null ? metadata.getTitle() : null;
+        if (getPlayer() != null) getPlayer().setDiscussionAvailability(mCommentsKey != null, mLiveChatKey != null);
         if (mBackup != null && !Helpers.equals(mBackup.first, mCommentsKey)) {
             mBackup = null;
         }
     }
 
     private void openCommentsDialog() {
+        if (mCommentsKey == null) return;
         fitVideoIntoDialog();
-
         disposeActions();
-
-        if (mCommentsKey == null) {
-            return;
-        }
 
         final String backupKey = mCommentsKey;
 
@@ -128,6 +133,11 @@ public class CommentsController extends BasePlayerController {
 
     @Override
     public void onButtonClicked(int buttonId, int buttonState) {
+        if (buttonId == R.id.action_tube_comments) {
+            if (mCommentsKey != null) openCommentsDialog();
+            else MessageHelpers.showMessage(getContext(), R.string.comments_disabled);
+            return;
+        }
         if (buttonId == R.id.action_chat) {
             if (mCommentsKey != null && mLiveChatKey == null) {
                 openCommentsDialog();

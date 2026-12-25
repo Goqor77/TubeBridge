@@ -520,7 +520,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         mIsChannelsFilterEnabled = Helpers.parseBoolean(split, 18, true);
         mIsChannelSearchBarEnabled = Helpers.parseBoolean(split, 19, true);
         mIsPinnedChannelRowsEnabled = Helpers.parseBoolean(split, 20, true);
-        mCardPreviewType = Helpers.parseInt(split, 21, CARD_PREVIEW_DISABLED);
+        mCardPreviewType = Helpers.parseInt(split, 21, CARD_PREVIEW_MUTED);
         mIsUnlocalizedTitlesEnabled = Helpers.parseBoolean(split, 22, false);
         mUiTweaks = Helpers.parseLong(split, 23, UI_TWEAK_DEFAULT);
         mPerformanceMode = Helpers.parseInt(split, 24, PERFORMANCE_AUTO);

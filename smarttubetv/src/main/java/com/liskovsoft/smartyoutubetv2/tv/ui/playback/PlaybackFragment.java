@@ -1365,6 +1365,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     @Override
+    public void setDiscussionAvailability(boolean comments, boolean liveChat) {
+        if (mPlayerGlue != null) mPlayerGlue.setDiscussionAvailability(comments, liveChat);
+    }
+
+    @Override
     public void setButtonState(int buttonId, int buttonState) {
         if (mPlayerGlue != null) {
             mPlayerGlue.setButtonState(buttonId, buttonState);

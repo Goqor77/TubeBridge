@@ -57,6 +57,10 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
             return;
         }
 
+        if (force && mSignInService.getAccounts().isEmpty()) {
+            AccountSettingsPresenter.instance(getContext()).show();
+            return;
+        }
         GlideIconFetcher.fetchDrawables(getContext(),
                 Helpers.map(mSignInService.getAccounts(), Account::getAvatarImageUrl),
                 icons -> createAndShowDialog(mSignInService.getAccounts(), icons, force));
@@ -85,11 +89,13 @@ public class AccountSelectionPresenter extends BasePresenter<Void> {
     private void appendAccountSelection(List<Account> accounts, List<Drawable> icons, AppDialogPresenter settingsPresenter) {
         List<OptionItem> optionItems = new ArrayList<>();
 
+        boolean hasSelected = false;
+        for (Account account : accounts) if (account.isSelected()) hasSelected = true;
         optionItems.add(UiOptionItem.from(
                 getContext().getString(R.string.dialog_account_none), optionItem -> {
                     selectAccount(null);
                     settingsPresenter.closeDialog();
-                }, true
+                }, !hasSelected
         ));
 
         int index = -1;

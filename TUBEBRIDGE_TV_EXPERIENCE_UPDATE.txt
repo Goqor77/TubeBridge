@@ -1,0 +1,6 @@
+TubeBridge TV experience update — Hamato Yoshi
+Base: TubeBridge 1.0.0-final-update + fixed-home-patch.
+Apply as overlay to the repository root; existing APK Builder and signing are not modified.
+Changes: metadata-gated comments and live chat; existing comment receiver; channel header artwork when available, profile chooser, prioritized long-press actions, optional muted previews by default for new profiles, vertical Shorts navigation using existing queue, focus animation, progress spinner and dialog rows, speed in playback settings.
+Keyboard unchanged. Existing profile settings retained. Full parity with YouTube (dedicated Shorts feed UI, full channel tabs, every notification style and menu animation) not implemented. Comments availability depends on upstream metadata and service. APK compilation and device testing are required.
+Tests on TV: open a normal video with comments and one without; open live stream; check comment replies and Back; check Shorts UP/DOWN with overlay closed and OK controls; test signed-in/out avatar; channel header from channel card vs ordinary video; confirm options from long OK; test Lite vs Standard; check keyboard unchanged; verify APK signatures via existing workflow.

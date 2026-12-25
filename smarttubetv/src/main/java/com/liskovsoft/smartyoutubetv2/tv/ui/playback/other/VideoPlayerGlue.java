@@ -125,6 +125,8 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
         putAction(new AFRAction(context));
         putAction(new ScreenDimmingAction(context));
         putAction(new ChatAction(context));
+        putAction(new Action(R.id.action_tube_comments, context.getString(R.string.tube_comments), null,
+                ContextCompat.getDrawable(context, R.drawable.action_chat)));
         putAction(new PlaybackQueueAction(context));
         putAction(new ContentBlockAction(context));
         putAction(new ShareAction(context));
@@ -173,7 +175,7 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
         addEnabled(adapter, PlayerTweaksData.PLAYER_BUTTON_REPEAT_MODE, R.id.action_repeat);
         addEnabled(adapter, PlayerTweaksData.PLAYER_BUTTON_PIP, R.id.action_pip);
         addEnabled(adapter, PlayerTweaksData.PLAYER_BUTTON_SCREEN_DIMMING, R.id.action_screen_dimming);
-        addEnabled(adapter, PlayerTweaksData.PLAYER_BUTTON_CHAT, R.id.action_chat);
+        // Chat and comments are inserted only when the server supplies their keys.
         addEnabled(adapter, PlayerTweaksData.PLAYER_BUTTON_SEARCH, R.id.action_search);
         addEnabled(adapter, PlayerTweaksData.PLAYER_BUTTON_SHARE, R.id.action_share);
         addEnabled(adapter, PlayerTweaksData.PLAYER_BUTTON_SEEK_INTERVAL, R.id.action_seek_interval);
@@ -265,6 +267,26 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
 
     public void setButtonState(int buttonId, int buttonState) {
         setActionIndex(mActions.get(buttonId), buttonState);
+    }
+
+    public void setDiscussionAvailability(boolean comments, boolean liveChat) {
+        if (getControlsRow() == null) return;
+        ArrayObjectAdapter primary = (ArrayObjectAdapter) getControlsRow().getPrimaryActionsAdapter();
+        ArrayObjectAdapter secondary = (ArrayObjectAdapter) getControlsRow().getSecondaryActionsAdapter();
+        if (primary == null || secondary == null) return;
+        Action comment = mActions.get(R.id.action_tube_comments);
+        Action chat = mActions.get(R.id.action_chat);
+        boolean enabled = mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_CHAT);
+        if (comments) {
+            if (primary.indexOf(comment) < 0) {
+                int idx = primary.indexOf(mActions.get(R.id.action_playlist_add));
+                if (idx < 0) idx = primary.indexOf(mActions.get(R.id.lb_control_high_quality));
+                primary.add(idx < 0 ? primary.size() : idx, comment);
+            }
+        } else primary.remove(comment);
+        if (liveChat && enabled) {
+            if (secondary.indexOf(chat) < 0) secondary.add(chat);
+        } else secondary.remove(chat);
     }
 
     public void setChannelIcon(String iconUrl) {
@@ -368,6 +390,7 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
             return false;
         }
 
+        if (action.getId() == R.id.action_tube_comments) return dispatchAction(action);
         if (checkLongActionDisabled(action)) {
             return false;
         }

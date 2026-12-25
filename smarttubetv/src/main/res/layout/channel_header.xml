@@ -1,33 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/lb_search_frame"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:clipChildren="false">
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:clipChildren="false">
-        <TextView
-            android:id="@+id/tube_channel_heading"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginTop="12dp"
-            android:fontFamily="sans-serif-medium"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="24sp"
-            android:maxLines="2"
-            android:ellipsize="end"
-            android:focusable="false" />
-        <androidx.leanback.widget.SearchBar
-            android:id="@+id/lb_search_bar"
-            android:layout_marginTop="@dimen/lb_search_bar_padding_top"
-            android:layout_marginBottom="@dimen/lb_search_bar_padding_top"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:clipChildren="false" />
+    android:id="@+id/lb_search_frame" android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:clipChildren="false">
+        <ImageView android:id="@+id/tube_channel_banner" android:layout_width="match_parent" android:layout_height="104dp" android:scaleType="centerCrop" android:visibility="gone" android:focusable="false" android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="18dp" android:paddingTop="12dp">
+            <ImageView android:id="@+id/tube_channel_avatar" android:layout_width="64dp" android:layout_height="64dp" android:layout_marginEnd="16dp" android:scaleType="centerCrop" android:focusable="false" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/tube_channel_heading" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textColor="?android:attr/textColorPrimary" android:textSize="25sp" android:maxLines="2" android:ellipsize="end" android:focusable="false" />
+            <TextView android:id="@+id/tube_channel_options_button" android:layout_width="wrap_content" android:layout_height="48dp" android:background="@drawable/tube_home_search_pill" android:gravity="center" android:paddingStart="18dp" android:paddingEnd="18dp" android:focusable="true" android:clickable="true" android:visibility="gone" android:text="@string/tube_channel_options" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+        </LinearLayout>
+        <androidx.leanback.widget.SearchBar android:id="@+id/lb_search_bar" android:layout_marginTop="@dimen/lb_search_bar_padding_top" android:layout_marginBottom="@dimen/lb_search_bar_padding_top" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clipChildren="false" />
     </LinearLayout>
 </FrameLayout>

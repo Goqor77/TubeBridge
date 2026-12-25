@@ -60,6 +60,10 @@ public class ChannelHeaderPresenter extends RowPresenter {
         boolean onSearchSubmit(String query);
         void onSearchSettingsClicked();
         String getChannelTitle();
+        default String getChannelAvatar() { return null; }
+        default String getChannelBanner() { return null; }
+        default boolean hasChannelOptions() { return false; }
+        default void onChannelOptions() {}
     }
 
     public static class ChannelHeaderCallback extends Row implements ChannelHeaderProvider {
@@ -164,6 +168,20 @@ public class ChannelHeaderPresenter extends RowPresenter {
         String heading = channelName != null ? channelName : context.getString(R.string.content_type_channel);
         TextView headingView = vh.view.findViewById(R.id.tube_channel_heading);
         headingView.setText(heading);
+        android.widget.ImageView avatar = vh.view.findViewById(R.id.tube_channel_avatar);
+        android.widget.ImageView banner = vh.view.findViewById(R.id.tube_channel_banner);
+        com.bumptech.glide.RequestManager images = com.bumptech.glide.Glide.with(context.getApplicationContext());
+        images.clear(avatar);
+        images.clear(banner);
+        avatar.setImageResource(R.drawable.action_channel);
+        if (!android.text.TextUtils.isEmpty(provider.getChannelAvatar()))
+            images.load(provider.getChannelAvatar()).circleCrop().placeholder(R.drawable.action_channel).into(avatar);
+        String bannerUrl = provider.getChannelBanner();
+        banner.setVisibility(android.text.TextUtils.isEmpty(bannerUrl) ? View.GONE : View.VISIBLE);
+        if (!android.text.TextUtils.isEmpty(bannerUrl)) images.load(bannerUrl).centerCrop().into(banner);
+        View options = vh.view.findViewById(R.id.tube_channel_options_button);
+        options.setVisibility(provider.hasChannelOptions() ? View.VISIBLE : View.GONE);
+        options.setOnClickListener(v -> provider.onChannelOptions());
         // Keep the existing localized search hint and voice recognition flow.
         searchBar.setTitle(heading);
         switch (SearchData.instance(context).getSpeechRecognizerType()) {
@@ -369,6 +387,15 @@ public class ChannelHeaderPresenter extends RowPresenter {
     private String getRecognizerResult(Intent intent) {
         ArrayList<String> matches = intent.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         return matches != null && matches.size() > 0 ? matches.get(0) : null;
+    }
+
+    @Override
+    protected void onUnbindRowViewHolder(ViewHolder vh) {
+        com.bumptech.glide.RequestManager images = com.bumptech.glide.Glide.with(vh.view.getContext().getApplicationContext());
+        images.clear((android.widget.ImageView) vh.view.findViewById(R.id.tube_channel_avatar));
+        images.clear((android.widget.ImageView) vh.view.findViewById(R.id.tube_channel_banner));
+        vh.view.findViewById(R.id.tube_channel_options_button).setOnClickListener(null);
+        super.onUnbindRowViewHolder(vh);
     }
 
     private void submitQuery(ChannelHeaderProvider provider, String query) {

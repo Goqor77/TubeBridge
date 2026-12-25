@@ -98,6 +98,11 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             ActionViewHolder holder = new ActionViewHolder(v);
             holder.mFocusableView.setOnFocusChangeListener((view, focused) -> {
                 updateColors(holder, focused);
+                view.animate().cancel();
+                boolean lite = com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData.instance(view.getContext()).isLiteMode();
+                float scale = focused && !lite ? 1.06f : 1f;
+                if (lite) { view.setScaleX(1f); view.setScaleY(1f); }
+                else view.animate().scaleX(scale).scaleY(scale).setDuration(120).start();
             });
             return holder;
         }
@@ -177,6 +182,9 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
         @Override
         public void onUnbindViewHolder(ViewHolder viewHolder) {
             ActionViewHolder vh = (ActionViewHolder) viewHolder;
+            vh.mFocusableView.animate().cancel();
+            vh.mFocusableView.setScaleX(1f);
+            vh.mFocusableView.setScaleY(1f);
             vh.mIcon.setImageDrawable(null);
             if (vh.mLabel != null) {
                 vh.mLabel.setText(null);

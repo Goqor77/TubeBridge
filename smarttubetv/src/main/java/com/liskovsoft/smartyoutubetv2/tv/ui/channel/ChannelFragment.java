@@ -50,6 +50,29 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
                 }
 
                 @Override
+                public String getChannelAvatar() {
+                    com.liskovsoft.smartyoutubetv2.common.app.models.data.Video channel = mChannelPresenter.getChannel();
+                    return channel != null && channel.isChannel() ? channel.getCardImageUrl() : null;
+                }
+
+                @Override
+                public String getChannelBanner() {
+                    com.liskovsoft.smartyoutubetv2.common.app.models.data.Video channel = mChannelPresenter.getChannel();
+                    return channel != null && channel.isChannel() ? channel.bgImageUrl : null;
+                }
+
+                @Override
+                public boolean hasChannelOptions() {
+                    return mChannelPresenter.getChannel() != null;
+                }
+
+                @Override
+                public void onChannelOptions() {
+                    if (mChannelPresenter.getChannel() != null)
+                        com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter.instance(getContext()).showMenu(mChannelPresenter.getChannel());
+                }
+
+                @Override
                 public String getChannelTitle() {
                     if (mChannelPresenter.getChannel() == null) {
                         return Helpers.startsWith(mChannelPresenter.getChannelId(), "@") ? mChannelPresenter.getChannelId() : null;

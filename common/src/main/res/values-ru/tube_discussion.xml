@@ -1,0 +1,5 @@
+<resources>
+    <string name="tube_comments">Комментарии</string>
+    <string name="tube_live_chat">Чат трансляции</string>
+    <string name="tube_channel_options">Действия канала</string>
+</resources>

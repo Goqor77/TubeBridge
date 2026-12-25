@@ -183,7 +183,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
 
         appendReturnToBackgroundVideoButton();
 
-        for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
+        for (Long menuItem : tubeMenuOrder()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
             if (menuAction != null) {
                 menuAction.run();
@@ -204,7 +204,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
 
         appendReturnToBackgroundVideoButton();
 
-        for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
+        for (Long menuItem : tubeMenuOrder()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
             if (menuAction != null && !menuAction.isAuth()) {
                 menuAction.run();
@@ -215,6 +215,18 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             String title = mVideo != null ? mVideo.getTitle() : null;
             mDialogPresenter.showDialog(title);
         }
+    }
+
+    private java.util.List<Long> tubeMenuOrder() {
+        java.util.List<Long> items = new java.util.ArrayList<>(MainUIData.instance(getContext()).getMenuItemsOrdered());
+        if (mVideo == null || !mVideo.hasVideo()) return items;
+        long[] first = { MainUIData.MENU_ITEM_PLAY_VIDEO, MainUIData.MENU_ITEM_PLAY_NEXT,
+                MainUIData.MENU_ITEM_ADD_TO_WATCH_LATER, MainUIData.MENU_ITEM_ADD_TO_PLAYLIST,
+                MainUIData.MENU_ITEM_OPEN_CHANNEL, MainUIData.MENU_ITEM_SUBSCRIBE,
+                MainUIData.MENU_ITEM_NOT_INTERESTED, MainUIData.MENU_ITEM_NOT_RECOMMEND_CHANNEL };
+        int pos = 0;
+        for (long id : first) if (items.remove(Long.valueOf(id))) items.add(pos++, id);
+        return items;
     }
 
     private void appendAddToWatchLaterButton() {

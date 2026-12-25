@@ -65,12 +65,16 @@ public final class ProgressBarManager {
         ProgressBar progressBarView = new ProgressBar(
                 rootView.getContext(), null, android.R.attr.progressBarStyleLarge);
         progressBarView.setIndeterminate(true);
-        progressBarView.setIndeterminateDrawable(
-                ContextCompat.getDrawable(rootView.getContext(), R.drawable.progress_large_holo));
+        android.util.TypedValue color = new android.util.TypedValue();
+        if (rootView.getContext().getTheme().resolveAttribute(android.R.attr.textColorPrimary, color, true)) {
+            android.content.res.ColorStateList tint = color.resourceId != 0 ? ContextCompat.getColorStateList(rootView.getContext(), color.resourceId) : android.content.res.ColorStateList.valueOf(color.data);
+            if (tint != null) progressBarView.setIndeterminateTintList(tint);
+        }
+        progressBarView.setFocusable(false);
 
         FrameLayout.LayoutParams progressBarParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT);
+                Math.round(40 * rootView.getResources().getDisplayMetrics().density),
+                Math.round(40 * rootView.getResources().getDisplayMetrics().density));
         progressBarParams.gravity = position;
         rootView.addView(progressBarView, progressBarParams);
 

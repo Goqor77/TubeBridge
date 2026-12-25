@@ -133,7 +133,7 @@ public class PlayerUIController extends BasePlayerController {
             return false;
         }
 
-        boolean isHandled = handleBackKey(keyCode) || handleMenuKey(keyCode)
+        boolean isHandled = handleTubeShortsSwipe(keyCode) || handleBackKey(keyCode) || handleMenuKey(keyCode)
                 || handleConfirmKey(keyCode) || handleStopKey(keyCode) || handleNumKeys(keyCode)
                 || handlePlayPauseKey(keyCode) || handleLeftRightSkip(keyCode) || handleUpDownSkip(keyCode)
                 || handleUpSkip(keyCode);
@@ -806,6 +806,44 @@ public class PlayerUIController extends BasePlayerController {
         }
 
         return false;
+    }
+
+    private boolean handleTubeShortsSwipe(int keyCode) {
+        if (getPlayer() == null || getVideo() == null || !getVideo().belongsToShortsGroup() ||
+                getPlayer().isOverlayShown() || getGeneralData().isChildModeEnabled()) return false;
+        if (keyCode != KeyEvent.KEYCODE_DPAD_UP && keyCode != KeyEvent.KEYCODE_DPAD_DOWN) return false;
+        if (!getPlayerTweaksData().isQuickSkipShortsAltEnabled()) return false;
+        SuggestionsController suggestions = getController(SuggestionsController.class);
+        if (suggestions == null) return false;
+        boolean next = keyCode == KeyEvent.KEYCODE_DPAD_DOWN;
+        Video current = getVideo();
+        Video target = null;
+        com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup group = current.getGroup();
+        if (group != null && group.getVideos() != null) {
+            java.util.List<Video> items = group.getVideos();
+            int index = -1;
+            for (int i = 0; i < items.size(); i++) {
+                Video candidate = items.get(i);
+                if (candidate == current || (current.videoId != null && current.videoId.equals(candidate.videoId))) {
+                    index = i;
+                    break;
+                }
+            }
+            if (index >= 0) {
+                int step = next ? 1 : -1;
+                for (int i = index + step; i >= 0 && i < items.size(); i += step) {
+                    Video candidate = items.get(i);
+                    if (candidate.isShorts && candidate.hasVideo() && !candidate.isUpcoming && !candidate.isUnplayable) {
+                        target = candidate;
+                        break;
+                    }
+                }
+            }
+        }
+        if (target == null) target = next ? suggestions.getNext() : suggestions.getPrevious();
+        if (target == null || !target.isShorts || !target.hasVideo() || target.isUpcoming || target.isUnplayable) return true;
+        getMainController().onNewVideo(target);
+        return true;
     }
 
     private boolean handleUpDownSkip(int keyCode) {
