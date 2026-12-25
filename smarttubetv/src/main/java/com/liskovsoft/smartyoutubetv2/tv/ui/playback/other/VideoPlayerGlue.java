@@ -23,6 +23,8 @@ import com.bumptech.glide.request.transition.Transition;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackPolicy;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.MaxControlsVideoPlayerGlue;
@@ -87,6 +89,8 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
     private final PlayerTweaksData mPlayerTweaksData;
     private final GeneralData mGeneralData;
     private int mPreviousAction = KeyEvent.ACTION_UP;
+    private int mTubeHeldSeekKey = KeyEvent.KEYCODE_UNKNOWN;
+    private long mTubeLastRepeatMs;
 
     public VideoPlayerGlue(
             Context context,
@@ -324,6 +328,22 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
 
     @Override
     public boolean onKey(View v, int keyCode, KeyEvent event) {
+        boolean seekKey = keyCode == KeyEvent.KEYCODE_MEDIA_REWIND || keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
+        if (event.getAction() == KeyEvent.ACTION_UP) mTubeHeldSeekKey = KeyEvent.KEYCODE_UNKNOWN;
+        if (seekKey && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() > 0 &&
+                keyCode == mTubeHeldSeekKey && TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.ACCELERATED_SEEK, true)) {
+            long now = event.getEventTime();
+            if (now - mTubeLastRepeatMs >= TubePlaybackPolicy.MIN_SEEK_REPEAT_MS && !isSeekBlocked() &&
+                    getPlayerAdapter().isPrepared() && getDuration() > 0 && getCurrentPosition() >= 0) {
+                long base = PlayerData.instance(getContext()).getSeekIncrementMs();
+                long step = TubePlaybackPolicy.seekStep(base, now - event.getDownTime());
+                long target = TubePlaybackPolicy.seekTarget(getCurrentPosition(), getDuration(), step,
+                        keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD);
+                getPlayerAdapter().seekTo(target);
+                mTubeLastRepeatMs = now;
+            }
+            return true;
+        }
         if (!isSingleKeyDown(event.getAction())) {
             return false;
         }
@@ -334,6 +354,11 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
             Action action = findAction(keyCode);
 
             handled = dispatchAction(action);
+            if (handled && seekKey && event.getRepeatCount() == 0 &&
+                    (action == mRewindAction || action == mFastForwardAction)) {
+                mTubeHeldSeekKey = keyCode;
+                mTubeLastRepeatMs = event.getEventTime();
+            }
         }
 
         // Ignore result to give a chance to handle this event in

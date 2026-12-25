@@ -18,6 +18,10 @@ import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
+import android.os.SystemClock;
+import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackPolicy;
+
 import javax.annotation.Nullable;
 
 public class VideoStateController extends BasePlayerController {
@@ -40,10 +44,51 @@ public class VideoStateController extends BasePlayerController {
     @Nullable
     private Boolean mRestoreLiveEdge;
     private long mSleepTimerStartMs;
+    private boolean mSleepTimerFired;
+    private String mCheckpointVideoId;
+    private final Runnable mTubeCheckpoint = this::runTubeCheckpoint;
+
+    private void scheduleTubeCheckpoint() {
+        Utils.removeCallbacks(mTubeCheckpoint);
+        Video video = getVideo();
+        mCheckpointVideoId = video == null ? null : video.videoId;
+        if (mCheckpointVideoId != null && !mIncognito && !isEmbedPlayer() && !video.isLive &&
+                TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.CHECKPOINT, true)) {
+            Utils.postDelayed(mTubeCheckpoint, TubePlaybackPolicy.CHECKPOINT_MS);
+        }
+    }
+
+    private void stopTubeCheckpoint() {
+        Utils.removeCallbacks(mTubeCheckpoint);
+        mCheckpointVideoId = null;
+    }
+
+    private void saveTubeCheckpoint() {
+        Video video = getVideo();
+        if (mIncognito || isEmbedPlayer() || video == null || video.isLive || video.videoId == null ||
+                (video.isRemote && getRemoteControlData().isRemoteHistoryDisabled()) ||
+                getPlayer() == null || !getPlayer().containsMedia() || getStateService() == null ||
+                !TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.CHECKPOINT, true)) return;
+        Video playing = getPlayer().getVideo();
+        if (playing == null || !video.videoId.equals(playing.videoId)) return;
+        if (TubePlaybackPolicy.validCheckpoint(getPlayer().getPositionMs(), getPlayer().getDurationMs())) {
+            savePosition();
+            getStateService().persistNow();
+        }
+    }
+
+    private void runTubeCheckpoint() {
+        Video video = getVideo();
+        if (video == null || mCheckpointVideoId == null || !mCheckpointVideoId.equals(video.videoId) ||
+                getPlayer() == null || !getPlayer().isPlaying()) return;
+        saveTubeCheckpoint();
+        scheduleTubeCheckpoint();
+    }
 
     @Override
     public void onInit() {
-        mSleepTimerStartMs = System.currentTimeMillis();
+        mSleepTimerStartMs = SystemClock.elapsedRealtime();
+        mSleepTimerFired = false;
     }
 
     /**
@@ -55,6 +100,8 @@ public class VideoStateController extends BasePlayerController {
         if (item == null) {
             return;
         }
+
+        stopTubeCheckpoint();
 
         // Ensure that we aren't running on presenter init stage
         if (getPlayer() != null && getPlayer().containsMedia()) {
@@ -125,11 +172,13 @@ public class VideoStateController extends BasePlayerController {
         // Reset auto-save history timer
         mTickleCount = 0;
 
-        mSleepTimerStartMs = System.currentTimeMillis();
+        mSleepTimerStartMs = SystemClock.elapsedRealtime();
+        mSleepTimerFired = false;
     }
 
     @Override
     public void onEngineReleased() {
+        stopTubeCheckpoint();
         if (getPlayer() == null) {
             return;
         }
@@ -143,7 +192,8 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public boolean onKeyDown(int keyCode) {
-        mSleepTimerStartMs = System.currentTimeMillis();
+        mSleepTimerStartMs = SystemClock.elapsedRealtime();
+        mSleepTimerFired = false;
 
         // Remove error msg if needed
         if (getPlayer() != null && getPlayerData().getSleepTimerHours() > 0) {
@@ -173,7 +223,8 @@ public class VideoStateController extends BasePlayerController {
         }
 
         float sleepHours = getPlayerData().getSleepTimerHours();
-        if (sleepHours > 0 && System.currentTimeMillis() - mSleepTimerStartMs > sleepHours * 60 * 60 * 1_000) {
+        if (!mSleepTimerFired && sleepHours > 0 && SystemClock.elapsedRealtime() - mSleepTimerStartMs > sleepHours * 60 * 60 * 1_000) {
+            mSleepTimerFired = true;
             getPlayer().setPlayWhenReady(false);
             getPlayer().setTitle(getContext().getString(R.string.player_sleep_timer)
                     + " (" + getContext().getResources().getQuantityString(R.plurals.hours, (int) sleepHours, Helpers.toString(sleepHours)) + ")");
@@ -232,6 +283,7 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onPlay() {
+        scheduleTubeCheckpoint();
         setPlayEnabled(true);
         showHideScreensaver(false);
         // throttle seeking calls
@@ -244,6 +296,8 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onPause() {
+        stopTubeCheckpoint();
+        saveTubeCheckpoint();
         setPlayEnabled(false);
         showHideScreensaver(true);
         // throttle seeking calls
@@ -274,6 +328,7 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onPlayEnd() {
+        stopTubeCheckpoint();
         saveState();
 
         // Don't enable screensaver here, or you'll brake 'screen off' logic.
@@ -362,7 +417,13 @@ public class VideoStateController extends BasePlayerController {
     }
 
     @Override
+    public void onViewDestroyed() {
+        stopTubeCheckpoint();
+    }
+
+    @Override
     public void onFinish() {
+        stopTubeCheckpoint();
         mIncognito = false;
     }
 

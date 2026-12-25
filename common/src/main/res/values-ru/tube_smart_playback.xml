@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tube_playback_behavior">Умное воспроизведение</string>
+    <string name="tube_checkpoint">Сохранять позицию каждые 30 секунд</string>
+    <string name="tube_hold_seek">Ускорять перемотку при удержании медиа-кнопок</string>
+    <string name="tube_silence">Пропускать тишину при поддержке (со следующего видео)</string>
+    <string name="tube_reconnect">Восстанавливать при возврате сети (до 2 минут за ожидание)</string>
+    <string name="tube_diagnostics">Диагностика воспроизведения</string>
+    <string name="tube_session_stats">С запуска процесса приложения, включая превью</string>
+    <string name="tube_decoder">Последний видеодекодер: %1$s</string>
+    <string name="tube_dropped">Пропущено кадров видео: %1$d</string>
+    <string name="tube_buffering">Начала буферизации: %1$d</string>
+    <string name="tube_errors">Ошибки плеера: %1$d</string>
+    <string name="tube_reconnected">Запросы перезагрузки после возврата сети: %1$d</string>
+</resources>

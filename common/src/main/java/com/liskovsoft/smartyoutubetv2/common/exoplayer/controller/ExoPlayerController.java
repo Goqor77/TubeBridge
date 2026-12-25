@@ -44,6 +44,10 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.versions.ExoUtils;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 
+import com.google.android.exoplayer2.analytics.AnalyticsListener;
+import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackDiagnostics;
+
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -61,6 +65,17 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     private PlayerView mPlayerView;
     private VolumeBooster mVolumeBooster;
     private boolean mIsEnded;
+    private boolean mWasBuffering;
+    private final AnalyticsListener mTubeAnalytics = new AnalyticsListener() {
+        @Override
+        public void onDroppedVideoFrames(EventTime eventTime, int droppedFrames, long elapsedMs) {
+            TubePlaybackDiagnostics.dropped(droppedFrames);
+        }
+        @Override
+        public void onDecoderInitialized(EventTime eventTime, int trackType, String decoderName, long initializationDurationMs) {
+            if (trackType == C.TRACK_TYPE_VIDEO) TubePlaybackDiagnostics.decoder(decoderName);
+        }
+    };
     private Runnable mOnVideoLoaded;
     /**
      * Of the SABR source prepared, null for another source: its streams can be fetched again (see refreshSabr)
@@ -199,6 +214,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         mOnSourceChanged = true;
         mEventListener.onSourceChanged(getVideo());
         mSabrManifest = mediaSource instanceof SabrMediaSource ? ((SabrMediaSource) mediaSource).getManifest() : null;
+        applyTubeAudioOptions();
         mPlayer.prepare(mediaSource);
     }
 
@@ -302,6 +318,8 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     public void setPlayer(SimpleExoPlayer player) {
         mPlayer = player;
         player.addListener(this);
+        player.addAnalyticsListener(mTubeAnalytics);
+        mWasBuffering = false;
     }
 
     //@Override
@@ -420,6 +438,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
 
     @Override
     public void onPlayerError(ExoPlaybackException error) {
+        TubePlaybackDiagnostics.error();
         Log.e(TAG, "onPlayerError: " + error);
 
         // NOTE: Player is released at this point. So, there is no sense to restore the playback here.
@@ -439,6 +458,8 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         boolean isPausePressed = Player.STATE_READY == playbackState && !playWhenReady;
         boolean isPlaybackEnded = Player.STATE_ENDED == playbackState && playWhenReady;
         boolean isBuffering = Player.STATE_BUFFERING == playbackState && playWhenReady;
+        if (isBuffering && !mWasBuffering) TubePlaybackDiagnostics.buffering();
+        mWasBuffering = isBuffering;
 
         // Fix chapters (seek and play) after playback ends
         if (isPlaybackEnded && mIsEnded) {
@@ -485,12 +506,27 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         }
     }
 
+    private boolean shouldSkipSilence() {
+        Video video = getVideo();
+        return video != null && !video.isLive && !video.isShorts &&
+                TubePlaybackOptions.enabled(mContext, TubePlaybackOptions.SKIP_SILENCE, false);
+    }
+
+    private void applyTubeAudioOptions() {
+        if (mPlayer == null) return;
+        PlaybackParameters current = mPlayer.getPlaybackParameters();
+        boolean skip = shouldSkipSilence();
+        if (current.skipSilence != skip) {
+            mPlayer.setPlaybackParameters(new PlaybackParameters(current.speed, current.pitch, skip));
+        }
+    }
+
     public void setSpeed(float speed) {
         if (mPlayer != null && speed > 0) {
             if (PlayerTweaksData.instance(mContext).isAudioTimeStretchingEnabled()) {
-                mPlayer.setPlaybackParameters(new PlaybackParameters(speed, mPlayer.getPlaybackParameters().pitch));
+                mPlayer.setPlaybackParameters(new PlaybackParameters(speed, mPlayer.getPlaybackParameters().pitch, shouldSkipSilence()));
             } else {
-                mPlayer.setPlaybackParameters(new PlaybackParameters(speed, speed));
+                mPlayer.setPlaybackParameters(new PlaybackParameters(speed, speed, shouldSkipSilence()));
             }
 
             mTrackFormatter.setSpeed(speed);
@@ -509,7 +545,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
 
     public void setPitch(float pitch) {
         if (mPlayer != null && pitch > 0) {
-            mPlayer.setPlaybackParameters(new PlaybackParameters(mPlayer.getPlaybackParameters().speed, pitch));
+            mPlayer.setPlaybackParameters(new PlaybackParameters(mPlayer.getPlaybackParameters().speed, pitch, shouldSkipSilence()));
         }
     }
 
@@ -604,6 +640,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         }
 
         try {
+            mPlayer.removeAnalyticsListener(mTubeAnalytics);
             mPlayer.removeListener(this);
             mPlayer.stop(true); // Cause input lags due to high cpu load?
             mPlayer.clearVideoSurface();

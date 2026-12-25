@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tube_playback_behavior">Smart playback</string>
+    <string name="tube_checkpoint">Save viewing position every 30 seconds</string>
+    <string name="tube_hold_seek">Accelerate held rewind and fast-forward media keys</string>
+    <string name="tube_silence">Skip silence when supported (from next video)</string>
+    <string name="tube_reconnect">Retry when network reconnects (up to 2 minutes per wait)</string>
+    <string name="tube_diagnostics">Playback diagnostics</string>
+    <string name="tube_session_stats">Since app process start; includes previews</string>
+    <string name="tube_decoder">Last video decoder: %1$s</string>
+    <string name="tube_dropped">Dropped video frames: %1$d</string>
+    <string name="tube_buffering">Buffering starts: %1$d</string>
+    <string name="tube_errors">Player errors: %1$d</string>
+    <string name="tube_reconnected">Reconnect reload requests: %1$d</string>
+</resources>

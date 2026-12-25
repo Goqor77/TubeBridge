@@ -21,6 +21,9 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
+import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackDiagnostics;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -74,9 +77,36 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         appendEndingTimeCategory(settingsPresenter);
         appendPixelRatioCategory(settingsPresenter);
         appendMiscCategory(settingsPresenter);
+        appendTubePlaybackOptions(settingsPresenter);
         appendDeveloperCategory(settingsPresenter);
 
         settingsPresenter.showDialog(getContext().getString(R.string.settings_player), mOnFinish);
+    }
+
+    private void appendTubePlaybackOptions(AppDialogPresenter presenter) {
+        List<OptionItem> options = new ArrayList<>();
+        addTubeOption(options, R.string.tube_checkpoint, TubePlaybackOptions.CHECKPOINT, true);
+        addTubeOption(options, R.string.tube_hold_seek, TubePlaybackOptions.ACCELERATED_SEEK, true);
+        addTubeOption(options, R.string.tube_silence, TubePlaybackOptions.SKIP_SILENCE, false);
+        addTubeOption(options, R.string.tube_reconnect, TubePlaybackOptions.RECONNECT, true);
+        presenter.appendCheckedCategory(getContext().getString(R.string.tube_playback_behavior), options);
+        presenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.tube_diagnostics), option -> {
+            AppDialogPresenter dialog = AppDialogPresenter.instance(getContext());
+            List<OptionItem> stats = new ArrayList<>();
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_decoder, TubePlaybackDiagnostics.decoder())));
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_dropped, TubePlaybackDiagnostics.dropped())));
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_buffering, TubePlaybackDiagnostics.bufferingCount())));
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_errors, TubePlaybackDiagnostics.errors())));
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_reconnected, TubePlaybackDiagnostics.reconnects())));
+            dialog.appendStringsCategory(getContext().getString(R.string.tube_session_stats), stats);
+            dialog.showDialog(getContext().getString(R.string.tube_diagnostics));
+        }));
+    }
+
+    private void addTubeOption(List<OptionItem> options, int label, String key, boolean defaultValue) {
+        options.add(UiOptionItem.from(getContext().getString(label),
+                option -> TubePlaybackOptions.set(getContext(), key, option.isSelected()),
+                TubePlaybackOptions.enabled(getContext(), key, defaultValue)));
     }
 
     private void appendOKButtonCategory(AppDialogPresenter settingsPresenter) {

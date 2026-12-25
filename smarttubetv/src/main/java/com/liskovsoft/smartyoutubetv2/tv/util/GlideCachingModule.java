@@ -1,6 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.tv.util;
 
 import android.content.Context;
+import android.app.ActivityManager;
+import android.os.Build;
 
 import com.bumptech.glide.GlideBuilder;
 import com.bumptech.glide.annotation.GlideModule;
@@ -21,6 +23,20 @@ public class GlideCachingModule extends AppGlideModule {
         //    return; // NOTE: StatFs will crash on robolectric.
 
         // Limit cache size
-        builder.setDiskCache(new InternalCacheDiskCacheFactory(context, CACHE_SIZE));
+        // Disk cache only: never increase the bitmap memory cache or GPU allocation.
+        long cacheSize = CACHE_SIZE;
+        try {
+            ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            boolean lowRam = manager == null || (Build.VERSION.SDK_INT >= 19 && manager.isLowRamDevice());
+            long free = context.getCacheDir().getUsableSpace();
+            if (!lowRam && free >= 1024L * 1024 * 1024) {
+                cacheSize = 32L * 1024 * 1024;
+            } else if (!lowRam && free >= 512L * 1024 * 1024) {
+                cacheSize = 16L * 1024 * 1024;
+            }
+        } catch (RuntimeException ignored) {
+            // Storage unavailable: preserve the original size.
+        }
+        builder.setDiskCache(new InternalCacheDiskCacheFactory(context, cacheSize));
     }
 }

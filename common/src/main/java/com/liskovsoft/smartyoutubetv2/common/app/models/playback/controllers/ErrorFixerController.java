@@ -1,6 +1,13 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
+import android.os.SystemClock;
+import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackDiagnostics;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackPolicy;
 
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.PoTokenError;
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrBackoffError;
@@ -32,6 +39,61 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private VideoLoaderController mVideoLoaderController;
     private String mSabrErrorFixVideoId;
     private int mSabrErrorFixAttempts;
+    private String mTubeOfflineVideo;
+    private long mTubeOfflineStart;
+    private final Runnable mTubeReconnect = this::pollTubeReconnect;
+
+    // Return false on unknown status (no permission or missing service), preserving upstream recovery.
+    @SuppressWarnings("deprecation")
+    private boolean isKnownDisconnected() {
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager == null) return false;
+            NetworkInfo network = manager.getActiveNetworkInfo();
+            return network == null || !network.isConnected();
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    private boolean waitForTubeNetwork() {
+        Video video = getVideo();
+        if (video == null || video.videoId == null || getPlayer() == null || mVideoLoaderController == null || isEmbedPlayer() ||
+                !getPlayer().getPlayWhenReady() || getPlayer().isPlaying() || getPlayerTweaksData().isNetworkErrorFixingDisabled() ||
+                !TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.RECONNECT, true) || !isKnownDisconnected()) return false;
+        if (mTubeOfflineVideo == null) {
+            mTubeOfflineVideo = video.videoId;
+            mTubeOfflineStart = SystemClock.elapsedRealtime();
+            Utils.removeCallbacks(mTubeReconnect);
+            Utils.postDelayed(mTubeReconnect, TubePlaybackPolicy.RETRY_POLL_MS);
+        }
+        return true;
+    }
+
+    private void cancelTubeReconnect() {
+        Utils.removeCallbacks(mTubeReconnect);
+        mTubeOfflineVideo = null;
+    }
+
+    private void pollTubeReconnect() {
+        Video video = getVideo();
+        if (mTubeOfflineVideo == null || video == null || !mTubeOfflineVideo.equals(video.videoId) ||
+                getPlayer() == null || mVideoLoaderController == null || !getPlayer().getPlayWhenReady() || getPlayer().isPlaying() ||
+                !getPlayer().isEngineInitialized() || isEmbedPlayer() ||
+                getPlayerTweaksData().isNetworkErrorFixingDisabled() ||
+                !TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.RECONNECT, true) ||
+                TubePlaybackPolicy.retryExpired(SystemClock.elapsedRealtime() - mTubeOfflineStart)) {
+            cancelTubeReconnect();
+            return;
+        }
+        if (isKnownDisconnected()) {
+            Utils.postDelayed(mTubeReconnect, TubePlaybackPolicy.RETRY_POLL_MS);
+            return;
+        }
+        cancelTubeReconnect();
+        TubePlaybackDiagnostics.reconnect();
+        mVideoLoaderController.reloadVideo();
+    }
 
     @Override
     public void onInit() {
@@ -43,12 +105,13 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         Log.e(TAG, "Player error occurred: %s. Trying to fix…", type);
 
         mBufferingDetector.reset();
+        if (type == com.google.android.exoplayer2.ExoPlaybackException.TYPE_SOURCE && waitForTubeNetwork()) return;
         runEngineErrorAction(type, rendererIndex, error);
     }
 
     @Override
     public void onTickle() {
-        handleTickleErrorsIfNeeded();
+        if (mTubeOfflineVideo == null && !waitForTubeNetwork()) handleTickleErrorsIfNeeded();
     }
 
     private void handleTickleErrorsIfNeeded() {
@@ -65,6 +128,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         if (getPlayer() == null || !getPlayer().getPlayWhenReady()) {
             return;
         }
+
+        if (waitForTubeNetwork()) return;
 
         if (handleUnthrownErrors()) {
             return;
@@ -129,27 +194,32 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onPlay() {
+        cancelTubeReconnect();
         mBufferingDetector.onStopBuffering();
         mSabrErrorFixAttempts = 0;
     }
 
     @Override
     public void onPause() {
+        cancelTubeReconnect();
         mBufferingDetector.onStopBuffering();
     }
 
     @Override
     public void onNewVideo(Video item) {
+        cancelTubeReconnect();
         mBufferingDetector.start();
     }
 
     @Override
     public void onFinish() {
+        cancelTubeReconnect();
         mBufferingDetector.reset();
     }
 
     @Override
     public void onEngineReleased() {
+        cancelTubeReconnect();
         mBufferingDetector.reset();
     }
 
