@@ -38,6 +38,7 @@ public class ComplexImageView extends RelativeLayout {
     private WeakReference<Video> mVideo;
     private boolean mIsPreviewUrlEnabled;
     private boolean mMute;
+    private boolean mPreviewRequested;
 
     public ComplexImageView(Context context) {
         super(context);
@@ -88,7 +89,7 @@ public class ComplexImageView extends RelativeLayout {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
 
-        stopPlayback();
+        stopPlayback(true);
     }
 
     /**
@@ -142,9 +143,10 @@ public class ComplexImageView extends RelativeLayout {
     }
 
     public void setPreview(Video video) {
-        if (video != null) {
-            mVideo = new WeakReference<>(video);
+        if (getVideo() != video || video == null) {
+            stopPlayback(true);
         }
+        mVideo = video != null ? new WeakReference<>(video) : null;
     }
 
     public void setMute(boolean mute) {
@@ -152,12 +154,12 @@ public class ComplexImageView extends RelativeLayout {
     }
 
     public void startPlayback() {
-        if (getVideo() == null) {
-            return;
-        }
+        Video video = getVideo();
+        if (video == null) return;
+        mPreviewRequested = true;
 
         if (mIsPreviewUrlEnabled) {
-            if (getVideo().previewUrl == null)
+            if (video.previewUrl == null)
                 return;
 
             if (mPreviewImage == null) {
@@ -169,22 +171,22 @@ public class ComplexImageView extends RelativeLayout {
             }
 
             Glide.with(getContext().getApplicationContext()) // FIX: "You cannot start a load for a destroyed activity"
-                    .load(getVideo().previewUrl)
+                    .load(video.previewUrl)
                     .apply(ViewUtil.glideOptions())
                     .into(mPreviewImage);
-        } else if (getVideo().videoId != null) {
+        } else if (video.videoId != null) {
             if (mCreateAndStartPlayer == null) {
                 mCreateAndStartPlayer = this::createAndStartPlayer;
             }
 
+            Utils.removeCallbacks(mCreateAndStartPlayer);
             Utils.postDelayed(mCreateAndStartPlayer, PLAYER_START_DELAY_MS);
         }
     }
 
     private void createAndStartPlayer() {
-        if (getVideo() == null) {
-            return;
-        }
+        Video video = getVideo();
+        if (!mPreviewRequested || video == null || getWindowToken() == null || !hasWindowFocus()) return;
 
         if (mPreviewPlayer == null) {
             mPreviewPlayer = new EmbedPlayerView(getContext());
@@ -196,7 +198,7 @@ public class ComplexImageView extends RelativeLayout {
             mPreviewContainer.setVisibility(View.VISIBLE);
         }
 
-        mPreviewPlayer.openVideo(getVideo());
+        mPreviewPlayer.openVideo(video);
     }
 
     public void stopPlayback() {
@@ -204,38 +206,24 @@ public class ComplexImageView extends RelativeLayout {
     }
 
     public void stopPlayback(boolean stopImmediately) {
-        if (getVideo() == null) {
-            return;
+        mPreviewRequested = false;
+        if (mCreateAndStartPlayer != null) Utils.removeCallbacks(mCreateAndStartPlayer);
+        if (mPreviewImage != null) {
+            Glide.with(getContext().getApplicationContext()).clear(mPreviewImage);
+            mPreviewContainer.removeView(mPreviewImage);
+            mPreviewImage = null;
         }
-
-        if (mIsPreviewUrlEnabled) {
-            if (getVideo().previewUrl == null)
-                return;
-
-            if (mPreviewImage != null) {
-                mPreviewContainer.removeView(mPreviewImage);
-                mPreviewContainer.setVisibility(View.GONE);
-                mPreviewImage.setImageDrawable(null);
-                Glide.with(getContext().getApplicationContext()).clear(mPreviewImage);
-                mPreviewImage = null;
-            }
-        } else if (getVideo().videoId != null) {
-            Utils.removeCallbacks(mCreateAndStartPlayer);
-
-            if (mPreviewPlayer != null) {
-                mPreviewContainer.setVisibility(View.GONE);
-                if (stopImmediately) {
-                    mPreviewPlayer.finish();
-                    mPreviewContainer.removeView(mPreviewPlayer);
-                } else {
-                    EmbedPlayerView epv = mPreviewPlayer;
-                    epv.setMute(true);
-                    Utils.postDelayed(() -> {
-                        epv.finish();
-                        mPreviewContainer.removeView(epv);
-                    }, 500);
-                }
-                mPreviewPlayer = null;
+        mPreviewContainer.setVisibility(View.GONE);
+        if (mPreviewPlayer != null) {
+            EmbedPlayerView player = mPreviewPlayer;
+            mPreviewPlayer = null;
+            player.setMute(true);
+            // Detach the old preview now so it cannot flash over a newly bound card.
+            mPreviewContainer.removeView(player);
+            if (stopImmediately) {
+                player.finish();
+            } else {
+                Utils.postDelayed(player::finish, 500);
             }
         }
     }

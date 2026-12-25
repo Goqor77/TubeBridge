@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.content.Context;
+import com.liskovsoft.smartyoutubetv2.tv.util.TubeTheme;
 import android.graphics.drawable.ColorDrawable;
 import android.util.TypedValue;
 import android.content.res.ColorStateList;
@@ -52,10 +53,10 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         mTubeStyle = viewGroup.getContext().getTheme().resolveAttribute(R.attr.tubeCardStyle, style, true)
                 && style.data != 0;
         if (mTubeStyle) {
-            view.setBackgroundResource(R.drawable.tube_sidebar_item);
+            view.setBackgroundResource(TubeTheme.resource(view.getContext(), R.attr.tubeSidebarBackground, R.drawable.tube_sidebar_item));
             TextView label = view.findViewById(R.id.header_label);
             label.setDuplicateParentStateEnabled(true);
-            label.setTextColor(ContextCompat.getColorStateList(view.getContext(), R.color.tube_sidebar_text));
+            label.setTextColor(ContextCompat.getColorStateList(view.getContext(), TubeTheme.resource(view.getContext(), R.attr.tubeSidebarText, R.color.tube_sidebar_text)));
         }
         view.setAlpha(mTubeStyle ? 1f : mUnselectedAlpha); // Initialize icons to be at half-opacity.
 
@@ -81,7 +82,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
                 iconView.setDuplicateParentStateEnabled(true);
                 // Preserve the colors of actual channel avatars.
                 ColorStateList tint = mIconUrl == null ? ContextCompat.getColorStateList(rootView.getContext(),
-                        R.color.tube_sidebar_text) : null;
+                        TubeTheme.resource(rootView.getContext(), R.attr.tubeSidebarText, R.color.tube_sidebar_text)) : null;
                 iconView.setImageTintList(tint);
             }
             if (mIconUrl != null) {
@@ -113,6 +114,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     // mUnselectAlpha, and also assumes the xml inflation will return a RowHeaderView.
     @Override
     protected void onSelectLevelChanged(RowHeaderPresenter.ViewHolder holder) {
+        if (mTubeStyle) holder.view.setSelected(holder.getSelectLevel() >= 0.99f);
         holder.view.setAlpha(mTubeStyle ? 1f : mUnselectedAlpha + holder.getSelectLevel() *
                 (1.0f - mUnselectedAlpha));
     }

@@ -50,6 +50,7 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
 
         appendTopButtonsCategory(settingsPresenter);
         appendColorScheme(settingsPresenter);
+        appendPerformanceMode(settingsPresenter);
         if (Build.VERSION.SDK_INT > 19) {
             appendCardTextScrollSpeed(settingsPresenter);
         }
@@ -86,6 +87,20 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         }
 
         settingsPresenter.appendCheckedCategory(getContext().getString(R.string.various_buttons), options);
+    }
+
+    private void appendPerformanceMode(AppDialogPresenter settingsPresenter) {
+        List<OptionItem> options = new ArrayList<>();
+        for (int[] pair : new int[][] {
+                {R.string.tube_perf_auto, MainUIData.PERFORMANCE_AUTO},
+                {R.string.tube_perf_standard, MainUIData.PERFORMANCE_STANDARD},
+                {R.string.tube_perf_lite, MainUIData.PERFORMANCE_LITE}}) {
+            options.add(UiOptionItem.from(getContext().getString(pair[0]), option -> {
+                mMainUIData.setPerformanceMode(pair[1]);
+                mRestartApp = true;
+            }, mMainUIData.getPerformanceMode() == pair[1]));
+        }
+        settingsPresenter.appendRadioCategory(getContext().getString(R.string.tube_perf_title), options);
     }
 
     private void appendColorScheme(AppDialogPresenter settingsPresenter) {

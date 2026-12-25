@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tube_perf_title">Производительность (перезапуск приложения)</string>
+    <string name="tube_perf_auto">Авто — Lite на ТВ с малой памятью</string>
+    <string name="tube_perf_standard">Стандартный — сохранённые настройки</string>
+    <string name="tube_perf_lite">Lite — меньше превью, эффектов и больших буферов</string>
+</resources>

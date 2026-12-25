@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tube_settings_desc_account">Вход, аккаунты и профили</string>
+    <string name="tube_settings_desc_player">Качество, скорость и управление</string>
+    <string name="tube_settings_desc_main_ui">Оформление, размеры и анимации</string>
+    <string name="tube_settings_desc_search">Параметры поиска и голосового ввода</string>
+    <string name="tube_settings_desc_subtitles">Язык, размер и оформление</string>
+    <string name="tube_settings_desc_cast">Подключение и управление с телефона</string>
+    <string name="tube_settings_desc_language">Язык приложения и регион контента</string>
+    <string name="tube_settings_desc_app">Общие параметры приложения</string>
+    <string name="tube_settings_desc_block">Категории и параметры SponsorBlock</string>
+    <string name="tube_settings_desc_dearrow">Заголовки и миниатюры видео</string>
+    <string name="tube_settings_desc_afr">Автоподстройка частоты экрана</string>
+    <string name="tube_settings_desc_backup">Сохранение и восстановление настроек</string>
+    <string name="tube_settings_desc_about">Версия, обновления и информация</string>
+</resources>

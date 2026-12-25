@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tube_theme_youtube_dark">YouTube Dark</string>
+    <string name="tube_theme_amoled">AMOLED</string>
+    <string name="tube_theme_light">Light</string>
+    <string name="tube_theme_graphite">Graphite</string>
+    <string name="tube_theme_blackgold">Black Gold</string>
+    <string name="tube_theme_midnight">Midnight</string>
+</resources>

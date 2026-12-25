@@ -1,0 +1,36 @@
+TubeBridge 1.0.0 — release candidate / кандидат в релиз
+Developer: Hamato Yoshi
+
+Это накопительное обновление исходного кода, НЕ готовый APK и НЕ полный репозиторий.
+База: существующий F:\Opera\TubeBridge, который успешно собрал версию 0.2.0.
+Нужны оригинальные исходники SmartTube и Git-подмодули, уже подключённые в этом репозитории.
+
+1. Сохраните незакоммиченные изменения, если есть. В PowerShell:
+cd "F:\Opera\TubeBridge"
+git status --short
+git pull --ff-only origin main
+git submodule update --init --recursive
+Если любая команда Git завершается ошибкой, остановитесь. Не используйте git reset --hard.
+2. Распакуйте ZIP в F:\Opera\TubeBridge-1.0.0-final-update. Скопируйте файлы поверх репозитория:
+robocopy "F:\Opera\TubeBridge-1.0.0-final-update" "F:\Opera\TubeBridge" /E /XD .git
+Коды robocopy 0–7 не являются ошибками, 8 и выше — остановитесь.
+3. Проверьте изменения: git status --short. Не добавляйте закрытые ключи, пароли, сторонние правки.
+git add .
+git diff --cached --stat
+git commit -m "TubeBridge 1.0.0 release candidate"
+git push origin main
+4. https://github.com/Goqor77/TubeBridge/actions — TubeBridge APK Builder > Run workflow > main.
+После успешной сборки откройте Summary > Artifacts. Universal содержит ARM32 и ARM64.
+Старые workflow SmartTube имеют защитное условие, пропускающее их задания в Goqor77/TubeBridge.
+
+Подпись: без секретов создаются APK для тестирования, не для публикации. Для стабильных обновлений нужен свой постоянный ключ. Создайте его отдельно от репозитория с помощью JDK:
+keytool -genkeypair -v -keystore tubebridge-release.jks -alias tubebridge -keyalg RSA -keysize 3072 -validity 10000
+Сохраните резервную копию и пароли в безопасном месте. Не коммитьте ключ, не отправляйте в чат.
+В PowerShell, в папке ключа, получите Base64 локально:
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path '.\tubebridge-release.jks').Path))
+В GitHub Settings > Secrets and variables > Actions > New repository secret добавьте четыре значения:
+TUBEBRIDGE_KEYSTORE_BASE64, TUBEBRIDGE_STORE_PASSWORD, TUBEBRIDGE_KEY_ALIAS, TUBEBRIDGE_KEY_PASSWORD.
+Если подпись отличается от установленного 0.2.0, Android не позволит обновиться поверх. Сначала сохраните настройки, затем при необходимости удалите старую версию. Не удаляйте её до резервной копии.
+После успешной подписанной сборки и тестов можно создать публичный Release v1.0.0 с распакованными APK, SHA256SUMS.txt и SIGNING.txt. Не публикуйте тестовые APK. Проверка обновлений только вручную: настройки > О приложении. Она проверяет метаданные релиза, не скачивает и не устанавливает APK и не проверяет удалённые сертификаты. Сравнивайте SHA256 и сертификат перед установкой; Android проверяет совпадение подписи для обновления.
+
+Что остаётся непроверенным: Android-компиляция, сетевой доступ, реальная работа на ТВ, производительность и итоговая подпись. Локально нет Android SDK и двух исходных Git-подмодулей. Проверено только на уровне исходников. Полное совпадение с YouTube не достигнуто: нет верхних категорий, отдельного продолжения просмотра, полноценного вертикального Shorts-плеера, точной клавиатуры и баннеров каналов. Некоторые старые элементы могут сохранять прежнее оформление. SmartTube лицензия и исходные уведомления должны быть сохранены. HTTPS для проверки обновлений, но прежняя общая HTTP-политика и разрешения приложения не менялись.

@@ -6,6 +6,7 @@ on:
      
 jobs:
   stale:
+    if: github.repository != 'Goqor77/TubeBridge'
     runs-on: ubuntu-latest
     permissions:
       contents: read

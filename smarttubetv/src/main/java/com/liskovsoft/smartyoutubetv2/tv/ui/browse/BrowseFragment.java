@@ -4,6 +4,9 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.widget.FrameLayout;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +20,7 @@ import androidx.leanback.app.HeadersSupportFragment;
 import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.HeaderItem;
 import androidx.leanback.widget.ListRowPresenter;
+import androidx.leanback.widget.ObjectAdapter;
 import androidx.leanback.widget.PageRow;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.PresenterSelector;
@@ -56,6 +60,61 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private boolean mIsFragmentCreated;
     private boolean mFocusOnContent;
     private CrashRestorer mCrashRestorer;
+    private TubeNavigationRail mTubeRail;
+    private final ObjectAdapter.DataObserver mTubeRailObserver = new ObjectAdapter.DataObserver() {
+        @Override
+        public void onChanged() {
+            if (mTubeRail != null) mTubeRail.requestRefresh();
+        }
+    };
+
+    private boolean isTubeNavigationEnabled() {
+        if (getContext() == null) return false;
+        TypedValue value = new TypedValue();
+        return getContext().getTheme().resolveAttribute(R.attr.tubeCardStyle, value, true)
+                && value.data != 0;
+    }
+
+    @Override
+    protected int getCollapsedHeadersMarginStart() {
+        return isTubeNavigationEnabled() ? getResources().getDimensionPixelSize(R.dimen.tube_rail_width) : 0;
+    }
+
+    @Override
+    protected void onBrowseSelectionChanged(int position) {
+        if (mTubeRail != null) mTubeRail.requestRefresh();
+    }
+
+    private void installTubeRail(View root) {
+        if (!isTubeNavigationEnabled() || !(root instanceof FrameLayout)) return;
+        mTubeRail = new TubeNavigationRail(root.getContext(), mSectionRowAdapter, this::getSelectedPosition);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(getCollapsedHeadersMarginStart(),
+                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START | Gravity.TOP);
+        lp.topMargin = getResources().getDimensionPixelSize(R.dimen.tube_rail_top);
+        lp.bottomMargin = getResources().getDimensionPixelSize(R.dimen.tube_rail_bottom);
+        ((FrameLayout) root).addView(mTubeRail, lp);
+        mTubeRail.setOnClickListener(v -> startHeadersTransitionSafe(true));
+        mTubeRail.setFocusable(false);
+        mSectionRowAdapter.registerObserver(mTubeRailObserver);
+        setBrowseTransitionListener(new BrowseTransitionListener() {
+            @Override
+            public void onHeadersTransitionStart(boolean withHeaders) {
+                if (mTubeRail != null) mTubeRail.showCompact(false, false);
+            }
+
+            @Override
+            public void onHeadersTransitionStop(boolean withHeaders) {
+                if (mTubeRail != null) mTubeRail.showCompact(!withHeaders, true);
+            }
+        });
+        mTubeRail.showCompact(!isShowingHeaders(), false);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (mTubeRail != null) mTubeRail.showCompact(!isShowingHeaders(), false);
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -95,6 +154,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         View root = super.onCreateView(inflater, container, savedInstanceState);
 
         mProgressBarManager.setRootView((ViewGroup) root);
+        installTubeRail(root);
 
         return root;
     }
@@ -441,6 +501,12 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void onDestroyView() {
+        if (mTubeRail != null) {
+            setBrowseTransitionListener(null);
+            mSectionRowAdapter.unregisterObserver(mTubeRailObserver);
+            mTubeRail.dispose();
+            mTubeRail = null;
+        }
         mSectionFragmentFactory.cleanup();
 
         super.onDestroyView();

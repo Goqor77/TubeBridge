@@ -17,6 +17,10 @@
         android:inputType="textPersonName"
         android:textColor="@color/dialog_text_color"
         android:textCursorDrawable="@null"
-        android:backgroundTint="@color/dialog_text_color"
+        android:background="@drawable/tube_search_field"
+        android:minHeight="44dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:fontFamily="sans-serif-medium"
         android:textColorHint="@color/white_50" />
 </LinearLayout>

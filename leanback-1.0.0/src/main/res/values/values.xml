@@ -42,10 +42,10 @@
     <color name="lb_playback_progress_secondary_color_no_theme">#d3d3d3</color>
     <color name="lb_playback_secondary_progress_color">#33FFFFFF</color>
     <color name="lb_preference_item_category_text_color">#FF51AAFF</color>
-    <color name="lb_search_bar_hint">#FF888888</color>
-    <color name="lb_search_bar_hint_speech_mode">#66222222</color>
-    <color name="lb_search_bar_text">#80EEEEEE</color>
-    <color name="lb_search_bar_text_speech_mode">#FF444444</color>
+    <color name="lb_search_bar_hint">#FFB3B3B3</color>
+    <color name="lb_search_bar_hint_speech_mode">#FFCCCCCC</color>
+    <color name="lb_search_bar_text">#FFF1F1F1</color>
+    <color name="lb_search_bar_text_speech_mode">#FFFFFFFF</color>
     <color name="lb_search_plate_hint_text_color">#FFCCCCCC</color>
     <color name="lb_speech_orb_not_recording">#CCCCCC</color>
     <color name="lb_speech_orb_not_recording_icon">#555555</color>
@@ -917,8 +917,8 @@
     <integer name="lb_playback_rows_fade_delay_ms">100</integer>
     <integer name="lb_playback_rows_fade_in_ms">150</integer>
     <integer name="lb_playback_rows_fade_out_ms">250</integer>
-    <integer name="lb_search_bar_speech_mode_background_alpha">179</integer>
-    <integer name="lb_search_bar_text_mode_background_alpha">51</integer>
+    <integer name="lb_search_bar_speech_mode_background_alpha">255</integer>
+    <integer name="lb_search_bar_text_mode_background_alpha">210</integer>
     <item name="lb_search_orb_pulse_duration_ms" type="integer">1000</item>
     <item name="lb_search_orb_scale_duration_ms" type="integer">150</item>
     <integer name="slideEdgeEnd">5</integer>
@@ -1040,10 +1040,11 @@
         <item name="android:fontFamily">sans-serif-regular</item>
     </style>
     <style name="TextAppearance.Leanback.Row.Header" parent="TextAppearance.Leanback.Header">
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
     </style>
     <style name="TextAppearance.Leanback.Row.Header.Description" parent="TextAppearance.Leanback.Header">
         <item name="android:textSize">@dimen/lb_browse_header_description_text_size</item>
-        <item name="android:textColor">@color/lb_browse_header_description_color</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
     <style name="TextAppearance.Leanback.Row.HoverCardDescription" parent="TextAppearance.Leanback">
         <item name="android:textSize">@dimen/lb_browse_row_hovercard_description_font_size</item>

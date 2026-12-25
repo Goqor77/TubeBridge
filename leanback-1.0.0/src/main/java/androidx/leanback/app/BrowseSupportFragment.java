@@ -1462,9 +1462,19 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         expandMainFragment(!show);
     }
 
+    /** Extra space for a persistent compact navigation rail, if supplied by a subclass. */
+    protected int getCollapsedHeadersMarginStart() {
+        return 0;
+    }
+
+    /** Called after the selected browse position is updated. */
+    protected void onBrowseSelectionChanged(int position) {
+    }
+
     private void expandMainFragment(boolean expand) {
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
-        params.setMarginStart(!expand ? mContainerListMarginStart : 0);
+        params.setMarginStart(!expand ? mContainerListMarginStart
+                : (mCanShowHeaders ? getCollapsedHeadersMarginStart() : 0));
         mScaleFrameLayout.setLayoutParams(params);
         mMainFragmentAdapter.setExpand(expand);
 
@@ -1538,6 +1548,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         }
 
         mSelectedPosition = position;
+        onBrowseSelectionChanged(position);
         if (mHeadersSupportFragment == null || mMainFragmentAdapter == null) {
             // onDestroyView() called
             return;

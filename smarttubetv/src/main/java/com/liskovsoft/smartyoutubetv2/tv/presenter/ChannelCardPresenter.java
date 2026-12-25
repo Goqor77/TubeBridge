@@ -2,7 +2,9 @@ package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import com.liskovsoft.smartyoutubetv2.tv.util.TubeTheme;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build.VERSION;
 import android.util.Pair;
 import android.view.LayoutInflater;
@@ -43,7 +45,7 @@ public class ChannelCardPresenter extends LongClickPresenter {
         mDefaultBackgroundColor =
                 ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground));
         mDefaultTextColor =
-                ContextCompat.getColor(context, R.color.card_default_text);
+                TubeTheme.color(context, R.attr.tubeText, R.color.card_default_text);
         mNewContentBackgroundColor =
                 ContextCompat.getColor(context, R.color.dark_red);
         mSelectedBackgroundColor =
@@ -55,13 +57,13 @@ public class ChannelCardPresenter extends LongClickPresenter {
 
         @SuppressLint("InflateParams")
         View container = LayoutInflater.from(context).inflate(R.layout.channel_card, null);
-        container.setBackgroundColor(mDefaultBackgroundColor);
+        container.setBackground(createTileBackground(context, mDefaultBackgroundColor));
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    container.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
         //}
 
         TextView textView = container.findViewById(R.id.channel_title);
-        textView.setBackgroundColor(mDefaultBackgroundColor);
+        textView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         textView.setTextColor(mDefaultTextColor);
 
         boolean autoScrollEnabled = isCardTextAutoScrollEnabled(context);
@@ -72,9 +74,9 @@ public class ChannelCardPresenter extends LongClickPresenter {
         container.setOnFocusChangeListener((v, hasFocus) -> {
             int backgroundColor = hasFocus ? mSelectedBackgroundColor :
                     textView.getTag(R.id.channel_new_content) != null ? mNewContentBackgroundColor : mDefaultBackgroundColor;
-            int textColor = hasFocus ? mSelectedTextColor : mDefaultTextColor;
+            int textColor = hasFocus ? mSelectedTextColor : backgroundColor == mNewContentBackgroundColor ? android.graphics.Color.WHITE : mDefaultTextColor;
             
-            textView.setBackgroundColor(backgroundColor);
+            v.setBackground(createTileBackground(v.getContext(), backgroundColor));
             textView.setTextColor(textColor);
 
             if (!autoScrollEnabled) {
@@ -104,7 +106,10 @@ public class ChannelCardPresenter extends LongClickPresenter {
         textView.setText(video.getTitle());
 
         // We should setup props each time because object may be reused by the underlying RecyclerView
-        textView.setBackgroundColor(video.hasNewContent ? mNewContentBackgroundColor : mDefaultBackgroundColor);
+        int background = viewHolder.view.hasFocus() ? mSelectedBackgroundColor :
+                video.hasNewContent ? mNewContentBackgroundColor : mDefaultBackgroundColor;
+        viewHolder.view.setBackground(createTileBackground(context, background));
+        textView.setTextColor(viewHolder.view.hasFocus() ? mSelectedTextColor : video.hasNewContent ? android.graphics.Color.WHITE : mDefaultTextColor);
         textView.setTag(R.id.channel_new_content, video.hasNewContent ? true : null);
 
 
@@ -114,6 +119,7 @@ public class ChannelCardPresenter extends LongClickPresenter {
         Glide.with(context)
                 .load(video.cardImageUrl)
                 .apply(ViewUtil.glideOptions())
+                .circleCrop()
                 .listener(mErrorListener)
                 //.error(R.drawable.card_placeholder) // R.color.lb_grey
                 .into(imageView);
@@ -123,7 +129,15 @@ public class ChannelCardPresenter extends LongClickPresenter {
     public void onUnbindViewHolder(ViewHolder viewHolder) {
         // Remove references to images so that the garbage collector can free up memory.
         ImageView imageView = viewHolder.view.findViewById(R.id.channel_image);
+        Glide.with(imageView.getContext().getApplicationContext()).clear(imageView);
         imageView.setImageDrawable(null);
+    }
+
+    private GradientDrawable createTileBackground(Context context, int color) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(12 * context.getResources().getDisplayMetrics().density);
+        return drawable;
     }
 
     private void updateDimensions(Context context) {
@@ -142,7 +156,7 @@ public class ChannelCardPresenter extends LongClickPresenter {
     }
 
     protected boolean isCardTextAutoScrollEnabled(Context context) {
-        return MainUIData.instance(context).isCardTextAutoScrollEnabled();
+        return MainUIData.instance(context).isEffectiveCardTextAutoScrollEnabled();
     }
 
     protected float getCardTextScrollSpeed(Context context) {

@@ -1,7 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.app.Activity;
+import android.graphics.Typeface;
 import android.content.Context;
+import com.liskovsoft.smartyoutubetv2.tv.util.TubeTheme;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.os.Build.VERSION;
@@ -14,6 +16,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.Presenter;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.engine.GlideException;
@@ -41,6 +44,7 @@ public class VideoCardPresenter extends LongClickPresenter {
     private int mSelectedBackgroundColor = -1;
     private int mSelectedTextColor = -1;
     private boolean mTubeCardStyle;
+    private boolean mAnimateThumbnails;
     private int mCardPreviewType;
     private int mThumbQuality;
     private int mWidth;
@@ -53,10 +57,12 @@ public class VideoCardPresenter extends LongClickPresenter {
         mTubeCardStyle = VERSION.SDK_INT >= 21 && context.getTheme().resolveAttribute(
                 R.attr.tubeCardStyle, tubeStyle, true) && tubeStyle.data != 0;
 
+        mAnimateThumbnails = mTubeCardStyle && !MainUIData.instance(context).isLiteMode();
+
         mDefaultBackgroundColor =
             ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground));
         mDefaultTextColor =
-                ContextCompat.getColor(context, R.color.card_default_text);
+                TubeTheme.color(context, R.attr.tubeText, R.color.card_default_text);
         mSelectedBackgroundColor =
                 ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardSelectedBackground));
         mSelectedTextColor =
@@ -87,6 +93,12 @@ public class VideoCardPresenter extends LongClickPresenter {
                 thumbnail.setClipToOutline(true);
             }
         }
+        if (mTubeCardStyle) {
+            TextView title = cardView.findViewById(R.id.title_text);
+            TextView metadata = cardView.findViewById(R.id.content_text);
+            if (title != null) title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            if (metadata != null) metadata.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        }
         cardView.setTitleLinesNum(isCardMultilineTitleEnabled ? 2 : 1);
         cardView.setContentLinesNum(isCardMultilineSubtitleEnabled ? 2 : 1);
         cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled);
@@ -112,8 +124,12 @@ public class VideoCardPresenter extends LongClickPresenter {
             textColor = mDefaultTextColor;
             View image = view.findViewById(R.id.main_image_wrapper);
             if (image != null && VERSION.SDK_INT >= 23) {
-                image.setForeground(selected ? ContextCompat.getDrawable(view.getContext(),
-                        R.drawable.tube_thumbnail_focus) : null);
+                android.graphics.drawable.GradientDrawable outline = new android.graphics.drawable.GradientDrawable();
+                outline.setColor(android.graphics.Color.TRANSPARENT);
+                outline.setCornerRadius(view.getResources().getDimension(R.dimen.lb_rounded_rect_corner_radius));
+                outline.setStroke(Math.max(1, Math.round(2 * view.getResources().getDisplayMetrics().density)),
+                        TubeTheme.color(view.getContext(), R.attr.tubeFocusColor, R.color.tube_focus));
+                image.setForeground(selected ? outline : null);
             }
         }
 
@@ -133,8 +149,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         }
         TextView contentText = view.findViewById(R.id.content_text);
         if (contentText != null) {
-            contentText.setTextColor(mTubeCardStyle ? ContextCompat.getColor(view.getContext(),
-                    R.color.tube_metadata) : textColor);
+            contentText.setTextColor(mTubeCardStyle ? TubeTheme.color(view.getContext(), R.attr.tubeSecondaryText, R.color.tube_metadata) : textColor);
         }
     }
 
@@ -157,9 +172,10 @@ public class VideoCardPresenter extends LongClickPresenter {
                 video.isShorts ? context.getString(R.string.header_shorts).toUpperCase() :
                 video.badge
         );
-        cardView.setBadgeColor(video.hasNewContent || video.isLive || video.isUpcoming ?
+        cardView.setBadgeColor(video.hasNewContent || video.isLive || video.isUpcoming || (mTubeCardStyle && video.isShorts) ?
                 ContextCompat.getColor(context, R.color.dark_red) : ContextCompat.getColor(context, R.color.black));
 
+        cardView.setPreview(null);
         if (mCardPreviewType != MainUIData.CARD_PREVIEW_DISABLED) {
             cardView.setPreview(video);
             cardView.setMute(mCardPreviewType == MainUIData.CARD_PREVIEW_MUTED);
@@ -172,11 +188,12 @@ public class VideoCardPresenter extends LongClickPresenter {
             return;
         }
 
-        Glide.with(context)
-                //.asBitmap() // disable animation (webp, gif)
+        // A recycled ImageCardView hides its image when cleared. Restore it before loading.
+        cardView.getMainImageView().setVisibility(View.VISIBLE);
+        com.bumptech.glide.RequestBuilder<Drawable> request = Glide.with(context)
                 .load(ClickbaitRemover.updateThumbnail(video, mThumbQuality))
-                //.placeholder(mDefaultCardImage)
                 .apply(ViewUtil.glideOptions())
+                .placeholder(mTubeCardStyle ? R.drawable.tube_thumbnail_base : R.drawable.card_placeholder)
                 // improve image compression on low end devices
                 .override(mWidth, mHeight)
                 // com.liskovsoft.smartyoutubetv2.tv.util.CacheGlideModule
@@ -187,12 +204,15 @@ public class VideoCardPresenter extends LongClickPresenter {
                     // Updated thumbnail url not found
                     Glide.with(context)
                         .load(video.cardImageUrl) // always working
-                        //.placeholder(mDefaultCardImage)
                         .apply(ViewUtil.glideOptions())
+                        .override(mWidth, mHeight)
                         .listener(mErrorListener)
                         .error(R.drawable.card_placeholder) // R.color.lb_grey
-                )
-                .into(cardView.getMainImageView());
+                );
+        if (mAnimateThumbnails) {
+            request.transition(DrawableTransitionOptions.withCrossFade(140));
+        }
+        request.into(cardView.getMainImageView());
     }
 
     @Override
@@ -201,6 +221,8 @@ public class VideoCardPresenter extends LongClickPresenter {
 
         ComplexImageCardView cardView = (ComplexImageCardView) viewHolder.view;
 
+        // Stop preview even if its weak Video reference was already collected.
+        cardView.setPreview(null);
         // Remove references to images so that the garbage collector can free up memory.
         cardView.setBadgeImage(null);
         cardView.setMainImage(null);
@@ -221,11 +243,11 @@ public class VideoCardPresenter extends LongClickPresenter {
     }
 
     protected boolean isCardTextAutoScrollEnabled(Context context) {
-        return MainUIData.instance(context).isCardTextAutoScrollEnabled();
+        return MainUIData.instance(context).isEffectiveCardTextAutoScrollEnabled();
     }
 
     protected int getCardPreviewType(Context context) {
-        return MainUIData.instance(context).getCardPreviewType();
+        return MainUIData.instance(context).getEffectiveCardPreviewType();
     }
 
     protected boolean isCardMultilineTitleEnabled(Context context) {

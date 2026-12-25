@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tube_perf_title">Performance mode (restart app)</string>
+    <string name="tube_perf_auto">Auto — Lite on low-memory TVs</string>
+    <string name="tube_perf_standard">Standard — use saved preferences</string>
+    <string name="tube_perf_lite">Lite — fewer previews, effects and large buffers</string>
+</resources>

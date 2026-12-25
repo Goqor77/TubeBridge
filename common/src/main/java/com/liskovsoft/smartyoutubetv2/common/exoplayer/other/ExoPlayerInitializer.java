@@ -23,6 +23,7 @@ import com.google.android.exoplayer2.upstream.BandwidthMeter;
 import com.google.android.exoplayer2.upstream.TransferListener;
 import com.liskovsoft.sharedutils.helpers.DeviceHelpers;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 
 import java.util.UUID;
@@ -30,6 +31,7 @@ import java.util.UUID;
 public class ExoPlayerInitializer {
     private final int mMaxBufferBytes;
     private final PlayerData mPlayerData;
+    private final MainUIData mMainUIData;
     private final PlayerTweaksData mPlayerTweaksData;
     private VolumeBooster mVolumeBooster;
     private float mVolumeBoost;
@@ -38,6 +40,7 @@ public class ExoPlayerInitializer {
 
     public ExoPlayerInitializer(Context context) {
         mPlayerData = PlayerData.instance(context);
+        mMainUIData = MainUIData.instance(context);
         mPlayerTweaksData = PlayerTweaksData.instance(context);
 
         long deviceRam = DeviceHelpers.getDeviceRam(context);
@@ -112,7 +115,12 @@ public class ExoPlayerInitializer {
         int bufferForPlaybackMs = 2_500;
         int bufferForPlaybackAfterRebufferMs = 5_000;
 
-        switch (mPlayerData.getVideoBufferType()) {
+        int bufferType = mPlayerData.getVideoBufferType();
+        if (mMainUIData.isLiteMode() && (bufferType == PlayerData.BUFFER_HIGH
+                || bufferType == PlayerData.BUFFER_HIGHEST)) {
+            bufferType = PlayerData.BUFFER_MEDIUM;
+        }
+        switch (bufferType) {
             case PlayerData.BUFFER_HIGHEST:
                 minBufferMs = 50_000;
                 maxBufferMs = 100_000;

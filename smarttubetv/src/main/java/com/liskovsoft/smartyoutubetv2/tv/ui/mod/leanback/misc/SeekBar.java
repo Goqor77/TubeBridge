@@ -92,9 +92,9 @@ public final class SeekBar extends View {
     public SeekBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         setWillNotDraw(false);
-        mBackgroundPaint.setColor(Color.GRAY);
-        mSecondProgressPaint.setColor(Color.LTGRAY);
-        mProgressPaint.setColor(Color.RED);
+        mBackgroundPaint.setColor(0xFF535353);
+        mSecondProgressPaint.setColor(0xFFAAAAAA);
+        mProgressPaint.setColor(0xFFFF0033);
         mKnobPaint.setColor(Color.WHITE);
         mBarHeight = context.getResources().getDimensionPixelSize(
                 R.dimen.lb_playback_transport_progressbar_bar_height);

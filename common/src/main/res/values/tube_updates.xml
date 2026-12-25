@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tube_update_checking">Checking TubeBridge releases…</string>
+    <string name="tube_update_no_release">No accessible public release yet.</string>
+    <string name="tube_update_failed">Could not check for updates. Try again later.</string>
+    <string name="tube_update_incomplete">A newer release has no required APK or checksum.</string>
+    <string name="tube_update_available">TubeBridge %1$s is available</string>
+    <string name="tube_update_manual">Download the APK from the official release page and verify its checksum. Android checks the signing certificate when installing over the existing app.</string>
+    <string name="tube_update_open">Open TubeBridge releases</string>
+</resources>

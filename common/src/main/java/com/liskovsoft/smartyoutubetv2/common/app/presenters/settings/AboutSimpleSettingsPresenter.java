@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters.settings;
 
 import android.content.Context;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeReleaseChecker;
 import com.liskovsoft.appupdatechecker2.AppUpdateChecker;
 import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
@@ -33,6 +34,16 @@ public class AboutSimpleSettingsPresenter extends BasePresenter<Void> {
 
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
+        if ("app.tubebridge.tv".equals(getContext().getPackageName())) {
+            appendUpdateCheckButton(settingsPresenter);
+            settingsPresenter.appendSingleButton(UiOptionItem.from(
+                    getContext().getString(R.string.tube_update_open),
+                    option -> TubeReleaseChecker.openReleases(getContext())));
+            settingsPresenter.appendStringsCategory("TubeBridge", java.util.Collections.singletonList(
+                    UiOptionItem.from("Hamato Yoshi")));
+            settingsPresenter.showDialog(getContext().getString(R.string.app_name) + " " + AppInfoHelpers.getAppVersionName(getContext()));
+            return;
+        }
         appendAutoUpdateSwitch(settingsPresenter);
 
         appendUpdateCheckButton(settingsPresenter);

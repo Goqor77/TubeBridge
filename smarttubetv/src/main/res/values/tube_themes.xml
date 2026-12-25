@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tube_surface_dark">#202020</color>
+    <color name="tube_text_dark">#F1F1F1</color>
+    <color name="tube_text_light">#181818</color>
+    <color name="tube_secondary_light">#515151</color>
+    <color name="tube_focus_light">#181818</color>
+    <color name="tube_light_selected">#D5D5D5</color>
+    <color name="tube_light_focus">#202020</color>
+    <color name="tube_light_focus_text">#FFFFFF</color>
+    <color name="tube_amoled_bg">#000000</color>
+    <color name="tube_amoled_surface">#111111</color>
+    <color name="tube_amoled_accent">#FF0033</color>
+    <color name="tube_light_bg">#F8F8F8</color>
+    <color name="tube_light_surface">#E7E7E7</color>
+    <color name="tube_light_accent">#CC0033</color>
+    <color name="tube_graphite_bg">#25272C</color>
+    <color name="tube_graphite_surface">#33363D</color>
+    <color name="tube_graphite_accent">#BFC7D5</color>
+    <color name="tube_blackgold_bg">#151310</color>
+    <color name="tube_blackgold_surface">#29241A</color>
+    <color name="tube_blackgold_accent">#D4AF37</color>
+    <color name="tube_midnight_bg">#10192D</color>
+    <color name="tube_midnight_surface">#1B2944</color>
+    <color name="tube_midnight_accent">#568FFF</color>
+    <style name="App.Theme.Tube.Amoled.Browse" parent="App.Theme.DarkGrey.Browse">
+        <item name="android:windowBackground">@color/tube_amoled_bg</item>
+        <item name="brandColor">@color/tube_amoled_bg</item>
+        <item name="shelfBackground">@color/tube_amoled_bg</item>
+        <item name="cardDefaultBackground">@color/tube_amoled_bg</item>
+        <item name="brandAccentColor">@color/tube_amoled_accent</item>
+        <item name="android:colorAccent">@color/tube_amoled_accent</item>
+        <item name="tubeSurface">@color/tube_amoled_surface</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.Amoled</item>
+    </style>
+    <style name="App.Theme.Tube.Amoled.Player" parent="App.Theme.DarkGrey.Player">
+        <item name="playbackProgressPrimaryColor">@color/tube_amoled_accent</item>
+        <item name="playbackControlsIconHighlightColor">@color/tube_amoled_accent</item>
+        <item name="android:colorAccent">@color/tube_amoled_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.Amoled</item>
+        <item name="shelfBackground">@color/tube_amoled_bg</item>
+        <item name="cardDefaultBackground">@color/tube_amoled_bg</item>
+        <item name="tubeSurface">@color/tube_amoled_surface</item>
+    </style>
+    <style name="App.Theme.Tube.Amoled.Preferences" parent="App.Theme.DarkGrey.Preferences">
+        <item name="android:colorAccent">@color/tube_amoled_accent</item>
+        <item name="android:colorPrimary">@color/tube_amoled_bg</item>
+        <item name="tubeSurface">@color/tube_amoled_surface</item>
+    </style>
+    <style name="ProgressBarHorizontal.Tube.Amoled" parent="ProgressBarHorizontal.Dark">
+        <item name="android:progressDrawable">@drawable/tube_progress_amoled</item>
+    </style>
+    <style name="App.Theme.Tube.Light.Browse" parent="App.Theme.DarkGrey.Browse">
+        <item name="android:windowBackground">@color/tube_light_bg</item>
+        <item name="brandColor">@color/tube_light_bg</item>
+        <item name="shelfBackground">@color/tube_light_bg</item>
+        <item name="cardDefaultBackground">@color/tube_light_bg</item>
+        <item name="brandAccentColor">@color/tube_light_accent</item>
+        <item name="android:colorAccent">@color/tube_light_accent</item>
+        <item name="tubeSurface">@color/tube_light_surface</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.Light</item>
+        <item name="tubeText">@color/tube_text_light</item>
+        <item name="tubeSecondaryText">@color/tube_secondary_light</item>
+        <item name="tubeFocusColor">@color/tube_focus_light</item>
+        <item name="tubeSidebarText">@color/tube_sidebar_text_light</item>
+        <item name="tubeSidebarBackground">@drawable/tube_sidebar_item_light</item>
+        <item name="tubeRailBackground">@drawable/tube_rail_item_light</item>
+        <item name="android:textColorPrimary">@color/tube_text_light</item>
+        <item name="android:textColorSecondary">@color/tube_secondary_light</item>
+        <item name="appLogo">@mipmap/app_logo_light</item>
+    </style>
+    <style name="App.Theme.Tube.Light.Player" parent="App.Theme.DarkGrey.Player">
+        <item name="playbackProgressPrimaryColor">@color/tube_light_accent</item>
+        <item name="playbackControlsIconHighlightColor">@color/tube_light_accent</item>
+        <item name="android:colorAccent">@color/tube_light_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.Light</item>
+    </style>
+    <style name="App.Theme.Tube.Light.Preferences" parent="App.Theme.DarkGrey.Preferences">
+        <item name="android:colorAccent">@color/tube_light_accent</item>
+        <item name="android:colorPrimary">@color/tube_surface_dark</item>
+        <item name="tubeSurface">@color/tube_surface_dark</item>
+    </style>
+    <style name="ProgressBarHorizontal.Tube.Light" parent="ProgressBarHorizontal.Dark">
+        <item name="android:progressDrawable">@drawable/tube_progress_light</item>
+    </style>
+    <style name="App.Theme.Tube.Graphite.Browse" parent="App.Theme.DarkGrey.Browse">
+        <item name="android:windowBackground">@color/tube_graphite_bg</item>
+        <item name="brandColor">@color/tube_graphite_bg</item>
+        <item name="shelfBackground">@color/tube_graphite_bg</item>
+        <item name="cardDefaultBackground">@color/tube_graphite_bg</item>
+        <item name="brandAccentColor">@color/tube_graphite_accent</item>
+        <item name="android:colorAccent">@color/tube_graphite_accent</item>
+        <item name="tubeSurface">@color/tube_graphite_surface</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.Graphite</item>
+    </style>
+    <style name="App.Theme.Tube.Graphite.Player" parent="App.Theme.DarkGrey.Player">
+        <item name="playbackProgressPrimaryColor">@color/tube_graphite_accent</item>
+        <item name="playbackControlsIconHighlightColor">@color/tube_graphite_accent</item>
+        <item name="android:colorAccent">@color/tube_graphite_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.Graphite</item>
+        <item name="shelfBackground">@color/tube_graphite_bg</item>
+        <item name="cardDefaultBackground">@color/tube_graphite_bg</item>
+        <item name="tubeSurface">@color/tube_graphite_surface</item>
+    </style>
+    <style name="App.Theme.Tube.Graphite.Preferences" parent="App.Theme.DarkGrey.Preferences">
+        <item name="android:colorAccent">@color/tube_graphite_accent</item>
+        <item name="android:colorPrimary">@color/tube_graphite_bg</item>
+        <item name="tubeSurface">@color/tube_graphite_surface</item>
+    </style>
+    <style name="ProgressBarHorizontal.Tube.Graphite" parent="ProgressBarHorizontal.Dark">
+        <item name="android:progressDrawable">@drawable/tube_progress_graphite</item>
+    </style>
+    <style name="App.Theme.Tube.BlackGold.Browse" parent="App.Theme.DarkGrey.Browse">
+        <item name="android:windowBackground">@color/tube_blackgold_bg</item>
+        <item name="brandColor">@color/tube_blackgold_bg</item>
+        <item name="shelfBackground">@color/tube_blackgold_bg</item>
+        <item name="cardDefaultBackground">@color/tube_blackgold_bg</item>
+        <item name="brandAccentColor">@color/tube_blackgold_accent</item>
+        <item name="android:colorAccent">@color/tube_blackgold_accent</item>
+        <item name="tubeSurface">@color/tube_blackgold_surface</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.BlackGold</item>
+    </style>
+    <style name="App.Theme.Tube.BlackGold.Player" parent="App.Theme.DarkGrey.Player">
+        <item name="playbackProgressPrimaryColor">@color/tube_blackgold_accent</item>
+        <item name="playbackControlsIconHighlightColor">@color/tube_blackgold_accent</item>
+        <item name="android:colorAccent">@color/tube_blackgold_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.BlackGold</item>
+        <item name="shelfBackground">@color/tube_blackgold_bg</item>
+        <item name="cardDefaultBackground">@color/tube_blackgold_bg</item>
+        <item name="tubeSurface">@color/tube_blackgold_surface</item>
+    </style>
+    <style name="App.Theme.Tube.BlackGold.Preferences" parent="App.Theme.DarkGrey.Preferences">
+        <item name="android:colorAccent">@color/tube_blackgold_accent</item>
+        <item name="android:colorPrimary">@color/tube_blackgold_bg</item>
+        <item name="tubeSurface">@color/tube_blackgold_surface</item>
+    </style>
+    <style name="ProgressBarHorizontal.Tube.BlackGold" parent="ProgressBarHorizontal.Dark">
+        <item name="android:progressDrawable">@drawable/tube_progress_blackgold</item>
+    </style>
+    <style name="App.Theme.Tube.Midnight.Browse" parent="App.Theme.DarkGrey.Browse">
+        <item name="android:windowBackground">@color/tube_midnight_bg</item>
+        <item name="brandColor">@color/tube_midnight_bg</item>
+        <item name="shelfBackground">@color/tube_midnight_bg</item>
+        <item name="cardDefaultBackground">@color/tube_midnight_bg</item>
+        <item name="brandAccentColor">@color/tube_midnight_accent</item>
+        <item name="android:colorAccent">@color/tube_midnight_accent</item>
+        <item name="tubeSurface">@color/tube_midnight_surface</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.Midnight</item>
+    </style>
+    <style name="App.Theme.Tube.Midnight.Player" parent="App.Theme.DarkGrey.Player">
+        <item name="playbackProgressPrimaryColor">@color/tube_midnight_accent</item>
+        <item name="playbackControlsIconHighlightColor">@color/tube_midnight_accent</item>
+        <item name="android:colorAccent">@color/tube_midnight_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Tube.Midnight</item>
+        <item name="shelfBackground">@color/tube_midnight_bg</item>
+        <item name="cardDefaultBackground">@color/tube_midnight_bg</item>
+        <item name="tubeSurface">@color/tube_midnight_surface</item>
+    </style>
+    <style name="App.Theme.Tube.Midnight.Preferences" parent="App.Theme.DarkGrey.Preferences">
+        <item name="android:colorAccent">@color/tube_midnight_accent</item>
+        <item name="android:colorPrimary">@color/tube_midnight_bg</item>
+        <item name="tubeSurface">@color/tube_midnight_surface</item>
+    </style>
+    <style name="ProgressBarHorizontal.Tube.Midnight" parent="ProgressBarHorizontal.Dark">
+        <item name="android:progressDrawable">@drawable/tube_progress_midnight</item>
+    </style>
+</resources>

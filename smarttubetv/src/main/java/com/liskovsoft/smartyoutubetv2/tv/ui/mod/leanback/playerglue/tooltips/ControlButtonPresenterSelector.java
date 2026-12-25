@@ -95,7 +95,17 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
         public ViewHolder onCreateViewHolder(ViewGroup parent) {
             View v = LayoutInflater.from(parent.getContext())
                     .inflate(mLayoutResourceId, parent, false);
-            return new ActionViewHolder(v);
+            ActionViewHolder holder = new ActionViewHolder(v);
+            // Keep the original action drawable, including its active/inactive state.
+            ImageView button = (ImageView) holder.mFocusableView;
+            button.setImageDrawable(null);
+            button.setBackgroundResource(com.liskovsoft.smartyoutubetv2.tv.R.drawable.tube_player_button);
+            holder.mFocusableView.setOnFocusChangeListener((view, focused) -> {
+                holder.mIcon.animate().cancel();
+                float scale = focused ? 1.08f : 1.0f;
+                holder.mIcon.animate().scaleX(scale).scaleY(scale).setDuration(120).start();
+            });
+            return holder;
         }
 
         // Used inside: com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.ControlBarPresenter.ViewHolder.bindControlToAction()
@@ -106,6 +116,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             ActionViewHolder vh = (ActionViewHolder) viewHolder;
 
             vh.mIcon.setImageDrawable(action.getIcon());
+            vh.mIcon.setPadding(0, 0, 0, 0);
             if (action instanceof PaddingAction) {
                 int padding = ((PaddingAction) action).getPadding();
                 if (padding > 0) {

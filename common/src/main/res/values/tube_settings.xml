@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tube_settings_desc_account">Accounts, sign-in and profiles</string>
+    <string name="tube_settings_desc_player">Quality, playback speed and controls</string>
+    <string name="tube_settings_desc_main_ui">Appearance, layout and animations</string>
+    <string name="tube_settings_desc_search">Search preferences and voice input</string>
+    <string name="tube_settings_desc_subtitles">Language, size and appearance</string>
+    <string name="tube_settings_desc_cast">Connect and control from another device</string>
+    <string name="tube_settings_desc_language">App language and content region</string>
+    <string name="tube_settings_desc_app">General behavior and preferences</string>
+    <string name="tube_settings_desc_block">SponsorBlock categories and behavior</string>
+    <string name="tube_settings_desc_dearrow">Video titles and thumbnails</string>
+    <string name="tube_settings_desc_afr">Match the display refresh rate</string>
+    <string name="tube_settings_desc_backup">Save or restore settings</string>
+    <string name="tube_settings_desc_about">Version, updates and app information</string>
+</resources>

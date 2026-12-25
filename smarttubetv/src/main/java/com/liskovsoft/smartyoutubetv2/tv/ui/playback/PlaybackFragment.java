@@ -501,7 +501,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         StoryboardSeekDataProvider.setSeekProvider(mPlayerGlue);
         hideControlsOverlay(true); // fix player ui not synced correctly
 
-        mIsUIAnimationsEnabled = getPlayerTweaksData().isUIAnimationsEnabled();
+        mIsUIAnimationsEnabled = !MainUIData.instance(getContext()).isLiteMode()
+                && getPlayerTweaksData().isUIAnimationsEnabled();
 
         mExoPlayerController.setPlayerView(mPlayerGlue);
     }

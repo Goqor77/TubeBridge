@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- MOD: Focused player button color (default: #66EEEEEE, new: #E8FFFFFF) -->
-    <color name="lb_control_button_color">#86EEEEEE</color>
+    <color name="lb_control_button_color">#B05F5F5F</color>
 
     <!-- Common colors -->
     <color name="default_background_gradient_start">#000000</color>
@@ -70,4 +70,6 @@
     <color name="lb_speech_orb_not_recording">@color/orb_color</color>
     <color name="lb_speech_orb_not_recording_pulsed">@color/orb_bright_color</color>
     <color name="lb_speech_orb_not_recording_icon">@color/orb_icon_color</color>
+    <color name="tube_player_red">#FF0033</color>
+    <color name="tube_player_buffer">#AAAAAA</color>
 </resources>

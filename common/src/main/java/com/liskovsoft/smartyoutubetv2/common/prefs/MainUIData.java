@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.prefs;
 
 import android.annotation.SuppressLint;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.os.Build;
 
@@ -19,6 +20,9 @@ import java.util.List;
 
 public class MainUIData extends DataChangeBase implements ProfileChangeListener {
     private static final String MAIN_UI_DATA = "main_ui_data2";
+    public static final int PERFORMANCE_AUTO = 0;
+    public static final int PERFORMANCE_STANDARD = 1;
+    public static final int PERFORMANCE_LITE = 2;
     public static final int CARD_PREVIEW_DISABLED = 0;
     public static final int CARD_PREVIEW_MUTED = 1;
     public static final int CARD_PREVIEW_FULL = 2;
@@ -115,6 +119,8 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     private boolean mIsChannelSearchBarEnabled;
     private boolean mIsPinnedChannelRowsEnabled;
     private int mCardPreviewType;
+    private int mPerformanceMode;
+    private Boolean mLowMemoryDevice;
     private final Runnable mPersistStateInt = this::persistStateInt;
     private boolean mIsUnlocalizedTitlesEnabled;
     private long mUiTweaks;
@@ -340,6 +346,41 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         persistState();
     }
 
+    public int getPerformanceMode() {
+        return mPerformanceMode;
+    }
+
+    public void setPerformanceMode(int mode) {
+        if (mode < PERFORMANCE_AUTO || mode > PERFORMANCE_LITE) return;
+        mPerformanceMode = mode;
+        persistState();
+        persistNow();
+    }
+
+    public boolean isLiteMode() {
+        if (mPerformanceMode == PERFORMANCE_LITE) return true;
+        if (mPerformanceMode != PERFORMANCE_AUTO) return false;
+        if (mLowMemoryDevice == null) {
+            ActivityManager manager = (ActivityManager) mContext.getSystemService(Context.ACTIVITY_SERVICE);
+            mLowMemoryDevice = false;
+            if (manager != null && Build.VERSION.SDK_INT >= 19) {
+                ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+                manager.getMemoryInfo(info);
+                mLowMemoryDevice = manager.isLowRamDevice()
+                        || (info.totalMem > 0 && info.totalMem <= 1536L * 1024L * 1024L);
+            }
+        }
+        return mLowMemoryDevice;
+    }
+
+    public int getEffectiveCardPreviewType() {
+        return isLiteMode() ? CARD_PREVIEW_DISABLED : mCardPreviewType;
+    }
+
+    public boolean isEffectiveCardTextAutoScrollEnabled() {
+        return !isLiteMode() && mIsCardTextAutoScrollEnabled;
+    }
+
     public int getCardPreviewType() {
         return mCardPreviewType;
     }
@@ -380,7 +421,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 null,
                 mContext));
         mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_grey,
+                R.string.tube_theme_youtube_dark,
                 "App.Theme.DarkGrey.Player",
                 "App.Theme.DarkGrey.Browse",
                 "App.Theme.DarkGrey.Preferences",
@@ -421,6 +462,36 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 "App.Theme.Leanback.Blue.OLED.Browse",
                 "App.Theme.Leanback.Blue.Preferences",
                 mContext));
+        mColorSchemes.add(new ColorScheme(
+                R.string.tube_theme_amoled,
+                "App.Theme.Tube.Amoled.Player",
+                "App.Theme.Tube.Amoled.Browse",
+                "App.Theme.Tube.Amoled.Preferences",
+                mContext));
+        mColorSchemes.add(new ColorScheme(
+                R.string.tube_theme_light,
+                "App.Theme.Tube.Light.Player",
+                "App.Theme.Tube.Light.Browse",
+                "App.Theme.Tube.Light.Preferences",
+                mContext));
+        mColorSchemes.add(new ColorScheme(
+                R.string.tube_theme_graphite,
+                "App.Theme.Tube.Graphite.Player",
+                "App.Theme.Tube.Graphite.Browse",
+                "App.Theme.Tube.Graphite.Preferences",
+                mContext));
+        mColorSchemes.add(new ColorScheme(
+                R.string.tube_theme_blackgold,
+                "App.Theme.Tube.BlackGold.Player",
+                "App.Theme.Tube.BlackGold.Browse",
+                "App.Theme.Tube.BlackGold.Preferences",
+                mContext));
+        mColorSchemes.add(new ColorScheme(
+                R.string.tube_theme_midnight,
+                "App.Theme.Tube.Midnight.Player",
+                "App.Theme.Tube.Midnight.Browse",
+                "App.Theme.Tube.Midnight.Preferences",
+                mContext));
     }
 
     private void restoreState() {
@@ -452,6 +523,10 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         mCardPreviewType = Helpers.parseInt(split, 21, CARD_PREVIEW_DISABLED);
         mIsUnlocalizedTitlesEnabled = Helpers.parseBoolean(split, 22, false);
         mUiTweaks = Helpers.parseLong(split, 23, UI_TWEAK_DEFAULT);
+        mPerformanceMode = Helpers.parseInt(split, 24, PERFORMANCE_AUTO);
+        if (mPerformanceMode < PERFORMANCE_AUTO || mPerformanceMode > PERFORMANCE_LITE) {
+            mPerformanceMode = PERFORMANCE_AUTO;
+        }
 
         int idx = -1;
         for (Long menuItem : MENU_ITEM_DEFAULT_ORDER) {
@@ -476,8 +551,8 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
             }
         }
 
-        if (mColorSchemes.size() <= mColorSchemeIndex) {
-            mColorSchemeIndex = mColorSchemes.size() - 1;
+        if (mColorSchemeIndex < 0 || mColorSchemes.size() <= mColorSchemeIndex) {
+            mColorSchemeIndex = 1;
         }
         
         updateDefaultValues();
@@ -499,7 +574,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 mIsUploadsOldLookEnabled, mIsUploadsAutoLoadEnabled, mCardTextScrollSpeed, mMenuItems, mTopButtons,
                 null, mThumbQuality, mIsCardMultilineSubtitleEnabled, Helpers.mergeList(mMenuItemsOrdered),
                 mIsChannelsFilterEnabled, mIsChannelSearchBarEnabled, mIsPinnedChannelRowsEnabled, mCardPreviewType,
-                mIsUnlocalizedTitlesEnabled, mUiTweaks));
+                mIsUnlocalizedTitlesEnabled, mUiTweaks, mPerformanceMode));
     }
 
     public static class ColorScheme {

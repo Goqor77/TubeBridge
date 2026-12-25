@@ -45,8 +45,8 @@ public class RadioListPreferenceDialogFragment extends LeanbackListPreferenceDia
             }
 
             VerticalGridView verticalGridView = view.findViewById(android.R.id.list);
-            if (verticalGridView != null) {
-                verticalGridView.scrollToPosition(findSelectedPosition());
+            if (verticalGridView != null && mEntryValues != null && mEntryValues.length > 0) {
+                verticalGridView.setSelectedPosition(findSelectedPosition());
             }
         }
 
@@ -92,6 +92,7 @@ public class RadioListPreferenceDialogFragment extends LeanbackListPreferenceDia
                 if (preference.callChangeListener(value)) {
                     preference.setValue(value);
                     mSelectedValue = entry;
+                    mInitialSelection = value;
                 }
             }
 

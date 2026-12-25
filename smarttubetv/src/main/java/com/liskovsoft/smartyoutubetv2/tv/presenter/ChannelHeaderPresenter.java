@@ -14,6 +14,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.View.OnFocusChangeListener;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.leanback.widget.Row;
 import androidx.leanback.widget.RowPresenter;
@@ -160,7 +161,11 @@ public class ChannelHeaderPresenter extends RowPresenter {
         SearchEditText searchTextEditor = searchBar.findViewById(R.id.lb_search_text_editor);
         SearchOrbView searchSettingsOrbView = searchBar.findViewById(R.id.search_settings_orb);
         String channelName = provider.getChannelTitle();
-        searchBar.setTitle(channelName != null ? channelName : context.getString(R.string.content_type_channel));
+        String heading = channelName != null ? channelName : context.getString(R.string.content_type_channel);
+        TextView headingView = vh.view.findViewById(R.id.tube_channel_heading);
+        headingView.setText(heading);
+        // Keep the existing localized search hint and voice recognition flow.
+        searchBar.setTitle(heading);
         switch (SearchData.instance(context).getSpeechRecognizerType()) {
             case SearchData.SPEECH_RECOGNIZER_SYSTEM:
                 // NOP

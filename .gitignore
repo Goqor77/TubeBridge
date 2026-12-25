@@ -71,3 +71,10 @@ tmp/
 fabric.properties
 *BAK.java
 hs_err_pid*.log
+
+# TubeBridge signing material (never commit)
+keystore.properties
+*.keystore
+*.jks
+*.p12
+*.pfx

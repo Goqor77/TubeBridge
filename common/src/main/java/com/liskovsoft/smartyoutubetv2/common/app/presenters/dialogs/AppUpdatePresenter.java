@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeReleaseChecker;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,9 +50,13 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
     }
 
     public void start(boolean forceCheck) {
-        if ("app.tubebridge.tv".equals(getContext().getPackageName())) {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        if ("app.tubebridge.tv".equals(context.getPackageName())) {
             if (forceCheck) {
-                MessageHelpers.showMessage(getContext(), R.string.update_not_found);
+                TubeReleaseChecker.check(context);
             }
             onFinish();
             return;

@@ -50,11 +50,11 @@ public class HQDialogController extends BasePlayerController {
         addAudioLanguage();
         addPresetsCategory();
         addVideoZoomCategory();
-        addNetworkEngine();
-        addVideoBufferCategory();
+        addSleepTimerCategory();
         addAudioDelayCategory();
         addPitchEffectCategory();
-        addSleepTimerCategory();
+        addVideoBufferCategory();
+        addNetworkEngine();
         //addBackgroundPlaybackCategory();
 
         appendOptions(mCategoriesInt);

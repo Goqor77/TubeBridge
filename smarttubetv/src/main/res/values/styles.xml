@@ -8,6 +8,14 @@
     <attr name="cardProgressStyle" format="reference"/>
     <attr name="appLogo" format="reference"/>
     <attr name="tubeCardStyle" format="boolean"/>
+    <attr name="tubeSurface" format="reference"/>
+    <attr name="tubeText" format="reference"/>
+    <attr name="tubeSecondaryText" format="reference"/>
+    <attr name="tubeFocusColor" format="reference"/>
+    <attr name="tubeSidebarText" format="reference"/>
+    <attr name="tubeSidebarBackground" format="reference"/>
+    <attr name="tubeRailBackground" format="reference"/>
+
 
     <!-- Increase spacing between items in GridView -->
     <style name="GridViewStyle" parent="Widget.Leanback.GridItems.VerticalGridView">
@@ -27,6 +35,13 @@
 
     <!-- Color scheme: Teal (Default) -->
     <style name="App.Theme.Leanback.Player" parent="Theme.Leanback">
+        <item name="tubeSurface">@color/tube_surface_dark</item>
+        <item name="tubeText">@color/tube_text_dark</item>
+        <item name="tubeSecondaryText">@color/tube_metadata</item>
+        <item name="tubeFocusColor">@color/tube_focus</item>
+        <item name="tubeSidebarText">@color/tube_sidebar_text</item>
+        <item name="tubeSidebarBackground">@drawable/tube_sidebar_item</item>
+        <item name="tubeRailBackground">@drawable/tube_rail_item</item>
         <!-- <item name="android:windowBackground">@null</item> -->
         <!-- NOTE: don't use transparency because the BackgroundManager won't work (BackgroundManager:778) -->
         <item name="android:windowBackground">@android:color/black</item>
@@ -48,6 +63,13 @@
         <item name="android:windowContentOverlay">@null</item>
     </style>
     <style name="App.Theme.Leanback.Browse" parent="Theme.Leanback.Browse">
+        <item name="tubeSurface">@color/tube_surface_dark</item>
+        <item name="tubeText">@color/tube_text_dark</item>
+        <item name="tubeSecondaryText">@color/tube_metadata</item>
+        <item name="tubeFocusColor">@color/tube_focus</item>
+        <item name="tubeSidebarText">@color/tube_sidebar_text</item>
+        <item name="tubeSidebarBackground">@drawable/tube_sidebar_item</item>
+        <item name="tubeRailBackground">@drawable/tube_rail_item</item>
         <item name="android:windowBackground">@color/shelf_background_dark</item>
         <item name="brandColor">@color/fastlane_background_dark</item>
         <item name="brandAccentColor">@color/fastlane_background</item>
@@ -82,6 +104,13 @@
     </style>
     <!-- AppDialogFragment style -->
     <style name="App.Theme.Leanback.Preferences.Base" parent="Theme.Leanback">
+        <item name="tubeSurface">@color/tube_surface_dark</item>
+        <item name="tubeText">@color/tube_text_dark</item>
+        <item name="tubeSecondaryText">@color/tube_metadata</item>
+        <item name="tubeFocusColor">@color/tube_focus</item>
+        <item name="tubeSidebarText">@color/tube_sidebar_text</item>
+        <item name="tubeSidebarBackground">@drawable/tube_sidebar_item</item>
+        <item name="tubeRailBackground">@drawable/tube_rail_item</item>
         <item name="preferenceTheme">@style/PreferenceThemeOverlay.v14.Leanback</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -107,9 +136,9 @@
 
     <!--  Color scheme: Dark Grey  -->
     <style name="App.Theme.DarkGrey.Player" parent="App.Theme.Leanback.Player">
-        <item name="playbackProgressPrimaryColor">@color/red</item>
-        <item name="playbackProgressSecondaryColor">@color/light_red</item>
-        <item name="playbackControlsIconHighlightColor">@color/red</item>
+        <item name="playbackProgressPrimaryColor">@color/tube_player_red</item>
+        <item name="playbackProgressSecondaryColor">@color/tube_player_buffer</item>
+        <item name="playbackControlsIconHighlightColor">@color/tube_player_red</item>
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.Dark</item>
         <item name="shelfBackground">@color/scheme_grey_shelf_background_dark</item>
         <item name="cardDefaultBackground">@color/scheme_grey_card_background_dark</item>

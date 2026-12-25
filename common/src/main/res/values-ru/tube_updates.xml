@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tube_update_checking">Проверяем релизы TubeBridge…</string>
+    <string name="tube_update_no_release">Публичный релиз пока недоступен.</string>
+    <string name="tube_update_failed">Не удалось проверить обновления. Попробуйте позже.</string>
+    <string name="tube_update_incomplete">В новом релизе нет необходимого APK или контрольной суммы.</string>
+    <string name="tube_update_available">Доступен TubeBridge %1$s</string>
+    <string name="tube_update_manual">Скачайте APK с официальной страницы релиза и проверьте контрольную сумму. При установке поверх текущей версии Android проверит сертификат подписи.</string>
+    <string name="tube_update_open">Открыть релизы TubeBridge</string>
+</resources>
