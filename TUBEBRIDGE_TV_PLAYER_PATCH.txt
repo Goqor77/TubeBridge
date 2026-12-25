@@ -1,0 +1,7 @@
+TubeBridge 1.0.0 - TV home + video overlay update
+Target: existing TubeBridge 1.0.0 repository. This is an overlay patch, not a complete source tree or APK.
+Includes prior Home Layout Patch and new player layout.
+No changes to .github/workflows, version, signing, or package ID.
+Player changes: top title and metadata, white seek line, elapsed/total time at opposite ends, grouped controls with enlarged play/pause, translucent buttons, related-video preview space below controls, original action callbacks. Video description is always available. Other actions remain configurable; optional extra controls occupy a second row. Live chat is not video comments. Original seek preview and segment logic are retained; runtime behavior must be tested. Existing OK behavior preference is retained (default is show UI only). Russian and English labels added.
+Validation: XML parsing, Java syntax parsing without Android type resolution, original transport layout ID preservation and ZIP integrity. Android compilation and visual/device testing not performed.
+Install: git pull --ff-only origin main; extract ZIP into repository root; git add and commit; git push; run TubeBridge APK Builder. Use latest run artifacts.

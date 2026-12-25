@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content" android:layout_height="52dp" android:clipChildren="true">
+    <ImageView android:id="@id/button" style="?attr/playbackControlsButtonStyle"
+        android:layout_width="34dp" android:layout_height="34dp" android:layout_gravity="center"
+        android:focusable="true" android:clickable="true" android:scaleType="center" />
+    <ImageView android:id="@id/icon" android:layout_width="20dp" android:layout_height="20dp"
+        android:layout_gravity="center" android:importantForAccessibility="no" />
+    <TextView android:id="@id/label" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="center" android:gravity="center" android:paddingStart="4dp" android:paddingEnd="4dp"
+        android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="12sp"
+        android:textStyle="bold" android:importantForAccessibility="no" />
+</FrameLayout>

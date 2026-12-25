@@ -1,0 +1,5 @@
+<resources>
+    <string name="tube_player_description">Description</string>
+    <string name="tube_player_subscribe">Subscribe</string>
+    <string name="tube_player_subscribed">Subscribed</string>
+</resources>

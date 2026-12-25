@@ -29,6 +29,28 @@ class ControlBar extends LinearLayout {
         public void onChildFocusedListener(View child, View focused);
     }
 
+    private boolean mTubeGrouped;
+
+    void setTubeGrouped(boolean grouped) {
+        mTubeGrouped = grouped;
+        setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        requestLayout();
+    }
+
+    private int group(View child) {
+        Object tag = child.getTag();
+        return tag instanceof Integer ? (Integer) tag : 2;
+    }
+
+    private int actualGroup(View child) {
+        int group = group(child);
+        return group == 3 ? 1 : group;
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
     private int mChildMarginFromCenter;
     private OnChildFocusedListener mOnChildFocusedListener;
     // Can't set to static. Because we have two control bars.
@@ -72,6 +94,11 @@ class ControlBar extends LinearLayout {
     }
 
     int getDefaultFocusIndex() {
+        if (mTubeGrouped) {
+            for (int i = 0; i < getChildCount(); i++) {
+                if (group(getChildAt(i)) == 3) return i;
+            }
+        }
         return mDefaultFocusToMiddle ? getChildCount() / 2 : 0;
     }
 
@@ -127,6 +154,30 @@ class ControlBar extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (mTubeGrouped && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            int width = MeasureSpec.getSize(widthMeasureSpec);
+            int gap = dp(3);
+            int total = 0;
+            int count = getChildCount();
+            int[] desired = new int[count];
+            for (int i = 0; i < count; i++) {
+                View child = getChildAt(i);
+                child.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                        MeasureSpec.makeMeasureSpec(dp(52), MeasureSpec.AT_MOST));
+                desired[i] = child.getLayoutParams().width > 0 ? child.getLayoutParams().width : child.getMeasuredWidth();
+                total += desired[i];
+            }
+            float scale = Math.min(1f, (float) Math.max(1, width - gap * Math.max(0, count - 1)) / Math.max(1, total));
+            int height = 0;
+            for (int i = 0; i < count; i++) {
+                View child = getChildAt(i);
+                child.measure(MeasureSpec.makeMeasureSpec(Math.max(1, (int)(desired[i] * scale)), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(dp(52), MeasureSpec.AT_MOST));
+                height = Math.max(height, child.getMeasuredHeight());
+            }
+            setMeasuredDimension(width, resolveSize(height, heightMeasureSpec));
+            return;
+        }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         if (mChildMarginFromCenter <= 0) {
             return;
@@ -145,6 +196,33 @@ class ControlBar extends LinearLayout {
             totalExtraMargin += extraMargin;
         }
         setMeasuredDimension(getMeasuredWidth() + totalExtraMargin, getMeasuredHeight());
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        if (!mTubeGrouped) {
+            super.onLayout(changed, l, t, r, b);
+            return;
+        }
+        int gap = dp(3);
+        int[] widths = new int[3];
+        int[] counts = new int[3];
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            int g = actualGroup(child);
+            widths[g] += child.getMeasuredWidth() + (counts[g]++ > 0 ? gap : 0);
+        }
+        int center = Math.max(widths[0] + (counts[0] > 0 ? gap : 0), (getWidth() - widths[1]) / 2);
+        int right = getWidth() - widths[2];
+        center = Math.min(center, right - widths[1] - (counts[2] > 0 ? gap : 0));
+        int[] x = {0, Math.max(0, center), Math.max(0, right)};
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            int g = actualGroup(child);
+            int y = (getHeight() - child.getMeasuredHeight()) / 2;
+            child.layout(x[g], y, x[g] + child.getMeasuredWidth(), y + child.getMeasuredHeight());
+            x[g] += child.getMeasuredWidth() + gap;
+        }
     }
 
     private void setFocusIndex(int index) {

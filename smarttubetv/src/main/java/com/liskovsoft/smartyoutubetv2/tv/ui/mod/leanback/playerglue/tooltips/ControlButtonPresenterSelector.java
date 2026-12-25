@@ -34,9 +34,9 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.PaddingAction;
  */
 public class ControlButtonPresenterSelector extends PresenterSelector {
     private final ControlButtonPresenter mPrimaryPresenter =
-            new ControlButtonPresenter(R.layout.lb_control_button_primary);
+            new ControlButtonPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.tube_player_action);
     private final ControlButtonPresenter mSecondaryPresenter =
-            new ControlButtonPresenter(R.layout.lb_control_button_secondary);
+            new ControlButtonPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.tube_player_action);
     private final Presenter[] mPresenters = new Presenter[]{mPrimaryPresenter};
 
     public ControlButtonPresenterSelector(boolean tooltipsEnabled) {
@@ -96,16 +96,22 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             View v = LayoutInflater.from(parent.getContext())
                     .inflate(mLayoutResourceId, parent, false);
             ActionViewHolder holder = new ActionViewHolder(v);
-            // Keep the original action drawable, including its active/inactive state.
-            ImageView button = (ImageView) holder.mFocusableView;
-            button.setImageDrawable(null);
-            button.setBackgroundResource(com.liskovsoft.smartyoutubetv2.tv.R.drawable.tube_player_button);
             holder.mFocusableView.setOnFocusChangeListener((view, focused) -> {
-                holder.mIcon.animate().cancel();
-                float scale = focused ? 1.08f : 1.0f;
-                holder.mIcon.animate().scaleX(scale).scaleY(scale).setDuration(120).start();
+                updateColors(holder, focused);
             });
             return holder;
+        }
+
+        private int dp(View view, int value) {
+            return Math.round(value * view.getResources().getDisplayMetrics().density);
+        }
+
+        private void updateColors(ActionViewHolder holder, boolean focused) {
+            boolean play = Boolean.TRUE.equals(holder.mFocusableView.getTag());
+            holder.mLabel.setTextColor(focused || play ? 0xFF101010 : 0xFFFFFFFF);
+            // Keep original colored active-state icons when not focused.
+            if ((focused || play) && !Boolean.TRUE.equals(holder.mIcon.getTag())) holder.mIcon.setColorFilter(0xFF101010);
+            else holder.mIcon.clearColorFilter();
         }
 
         // Used inside: com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.ControlBarPresenter.ViewHolder.bindControlToAction()
@@ -115,21 +121,45 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             Action action = (Action) item;
             ActionViewHolder vh = (ActionViewHolder) viewHolder;
 
+            boolean play = action instanceof PlaybackControlsRow.PlayPauseAction;
+            boolean info = action.getId() == com.liskovsoft.smartyoutubetv2.tv.R.id.action_info;
+            boolean subscribe = action.getId() == com.liskovsoft.smartyoutubetv2.tv.R.id.action_subscribe;
+            boolean text = info || subscribe;
+            boolean channel = action.getId() == com.liskovsoft.smartyoutubetv2.tv.R.id.action_channel;
+            int width = play ? 48 : (subscribe ? 92 : (info ? 82 : 34));
+            int height = play ? 48 : 34;
+            ViewGroup.LayoutParams buttonParams = vh.mFocusableView.getLayoutParams();
+            ViewGroup.LayoutParams rootParams = vh.view.getLayoutParams();
+            if (rootParams != null) {
+                rootParams.width = dp(vh.view, width);
+                vh.view.setLayoutParams(rootParams);
+            }
+            buttonParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            buttonParams.height = dp(vh.view, height);
+            vh.mFocusableView.setLayoutParams(buttonParams);
+            vh.mFocusableView.setTag(play);
+            ((ImageView) vh.mFocusableView).setImageDrawable(null);
+            vh.mFocusableView.setBackgroundResource(play ?
+                    com.liskovsoft.smartyoutubetv2.tv.R.drawable.tube_player_play :
+                    com.liskovsoft.smartyoutubetv2.tv.R.drawable.tube_player_button);
+            vh.mIcon.setTag(channel);
             vh.mIcon.setImageDrawable(action.getIcon());
+            ViewGroup.LayoutParams iconParams = vh.mIcon.getLayoutParams();
+            iconParams.width = iconParams.height = dp(vh.view, channel ? 30 : (play ? 25 : 20));
+            vh.mIcon.setLayoutParams(iconParams);
             vh.mIcon.setPadding(0, 0, 0, 0);
-            if (action instanceof PaddingAction) {
-                int padding = ((PaddingAction) action).getPadding();
-                if (padding > 0) {
-                    vh.mIcon.setPadding(padding, padding, padding, padding);
-                }
-            }
-            if (vh.mLabel != null) {
-                if (action.getIcon() == null) {
-                    vh.mLabel.setText(action.getLabel1());
-                } else {
-                    vh.mLabel.setText(null);
-                }
-            }
+            vh.mIcon.setVisibility(text ? View.GONE : View.VISIBLE);
+            vh.mLabel.setVisibility(text ? View.VISIBLE : View.GONE);
+            if (info) vh.mLabel.setText(com.liskovsoft.smartyoutubetv2.tv.R.string.tube_player_description);
+            else if (subscribe) {
+                boolean subscribed = action instanceof PlaybackControlsRow.MultiAction &&
+                        ((PlaybackControlsRow.MultiAction) action).getIndex() == 1;
+                vh.mLabel.setText(subscribed ? com.liskovsoft.smartyoutubetv2.tv.R.string.tube_player_subscribed :
+                        com.liskovsoft.smartyoutubetv2.tv.R.string.tube_player_subscribe);
+            } else vh.mLabel.setText(null);
+            updateColors(vh, vh.mFocusableView.isFocused());
+            // Do not tint the real channel avatar.
+            if (channel) vh.mIcon.clearColorFilter();
             CharSequence contentDescription = TextUtils.isEmpty(action.getLabel2())
                     ? action.getLabel1() : action.getLabel2();
             if (!TextUtils.equals(vh.mFocusableView.getContentDescription(), contentDescription)) {

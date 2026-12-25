@@ -34,7 +34,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.Con
 class ControlBarPresenter extends Presenter {
 
     // MOD: increase player's controls number. Origin: 7. Leanback version 1.0.0
-    static final int MAX_CONTROLS = 12;
+    static final int MAX_CONTROLS = 20;
 
     /**
      * The data type expected by this presenter.
@@ -201,6 +201,18 @@ class ControlBarPresenter extends Presenter {
             if (vh.view.getParent() == null) {
                 mControlBar.addView(vh.view);
             }
+            if (mTubeGrouped && item instanceof androidx.leanback.widget.Action) {
+                androidx.leanback.widget.Action action = (androidx.leanback.widget.Action) item;
+                long id = action.getId();
+                int group = 2;
+                if (id == com.liskovsoft.smartyoutubetv2.tv.R.id.action_channel ||
+                        id == com.liskovsoft.smartyoutubetv2.tv.R.id.action_info ||
+                        id == com.liskovsoft.smartyoutubetv2.tv.R.id.action_subscribe) group = 0;
+                else if (action instanceof androidx.leanback.widget.PlaybackControlsRow.PlayPauseAction) group = 3;
+                else if (action instanceof androidx.leanback.widget.PlaybackControlsRow.SkipPreviousAction ||
+                        action instanceof androidx.leanback.widget.PlaybackControlsRow.SkipNextAction) group = 1;
+                vh.view.setTag(mTubePrimary ? group : 1);
+            }
             presenter.onBindViewHolder(vh, item);
         }
 
@@ -219,6 +231,8 @@ class ControlBarPresenter extends Presenter {
     private int mLayoutResourceId;
     private static int sChildMarginDefault;
     private static int sControlIconWidth;
+    boolean mTubeGrouped;
+    boolean mTubePrimary;
     boolean mDefaultFocusToMiddle = true;
     boolean mFocusRecovery = true;
     boolean mIsSharedFocusEnabled = true;
@@ -282,7 +296,13 @@ class ControlBarPresenter extends Presenter {
     public Presenter.ViewHolder onCreateViewHolder(ViewGroup parent) {
         View v = LayoutInflater.from(parent.getContext())
             .inflate(getLayoutResourceId(), parent, false);
-        return new ViewHolder(v);
+        ViewHolder holder = new ViewHolder(v);
+        if (mTubeGrouped) {
+            holder.mControlBar.setTubeGrouped(true);
+            ViewGroup.LayoutParams params = v.getLayoutParams();
+            if (params != null) { params.width = ViewGroup.LayoutParams.MATCH_PARENT; v.setLayoutParams(params); }
+        }
+        return holder;
     }
 
     @Override

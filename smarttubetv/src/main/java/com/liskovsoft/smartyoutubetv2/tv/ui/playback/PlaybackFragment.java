@@ -187,9 +187,32 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
      * Update background depending what's shown: controls or suggestions
      */
     private void updatePlayerBackground() {
+        updateTubePlayerHeader();
         if (isOverlayShown()) {
             setBackgroundResource(isSuggestionsShown() ? R.drawable.player_background_suggestions : R.drawable.player_background_controls);
         }
+    }
+
+    private void updateTubePlayerHeader() {
+        View root = getView();
+        if (root == null) return;
+        View header = root.findViewById(R.id.tube_player_header);
+        if (header == null) return;
+        boolean visible = isControlsShown() && mPlayerGlue != null;
+        header.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (visible) {
+            ((android.widget.TextView) header.findViewById(R.id.tube_player_title)).setText(mPlayerGlue.getTitle());
+            ((android.widget.TextView) header.findViewById(R.id.tube_player_subtitle)).setText(mPlayerGlue.getSubtitle());
+        }
+    }
+
+    private void updateTubeSuggestionsPeek() {
+        if (mRowsSupportFragment == null || mRowsSupportFragment.getVerticalGridView() == null) return;
+        androidx.leanback.widget.VerticalGridView grid = mRowsSupportFragment.getVerticalGridView();
+        int base = getResources().getDimensionPixelSize(androidx.leanback.R.dimen.lb_playback_controls_padding_bottom);
+        int peek = isSuggestionsEmpty() ? 0 : Math.round(100 * getResources().getDisplayMetrics().density);
+        int offset = -base - (getPlayerRowIndex() == 0 ? peek : 0);
+        if (grid.getWindowAlignmentOffset() != offset) grid.setWindowAlignmentOffset(offset);
     }
 
     // NOTE: depending of SDK version Start/Stop may be called with delay (SDK_INT > 23) or not called at all (PIP/Dialogs)!
@@ -341,6 +364,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private void setPlayerRowIndex(int index) {
         if (mRowsSupportFragment != null && mRowsSupportFragment.getVerticalGridView() != null) {
             mRowsSupportFragment.getVerticalGridView().setSelectedPosition(index);
+            updateTubePlayerHeader();
+            updateTubeSuggestionsPeek();
         }
     }
 
@@ -770,6 +795,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         @Override
         public void onItemSelected(Presenter.ViewHolder itemViewHolder, Object item,
                                    RowPresenter.ViewHolder rowViewHolder, Row row) {
+            updateTubePlayerHeader();
+            updateTubeSuggestionsPeek();
             if (item instanceof Video) {
                 mBackgroundManager.setBackgroundFrom((Video) item);
 
@@ -845,6 +872,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mPlayerGlue.setTitle(video.getTitleFull() != null ? video.getTitleFull() : "...");
             mPlayerGlue.setSubtitle(video.getSecondTitleFull() != null ? createSubtitle(video) : "...");
             mPlayerGlue.setVideo(video);
+            updateTubePlayerHeader();
         }
     }
 
@@ -900,6 +928,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void setTitle(String title) {
         mPlayerGlue.setTitle(title);
+        updateTubePlayerHeader();
     }
 
     @Override
@@ -1237,6 +1266,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void showControlsOverlay(boolean runAnimation) {
         super.showControlsOverlay(mIsUIAnimationsEnabled);
+        updateTubePlayerHeader();
+        updateTubeSuggestionsPeek();
 
         // Do throttle. Called so many times. Rely on boxing because initial state is unknown.
         if (mIsControlsShownPreviously != null && mIsControlsShownPreviously) {
@@ -1259,6 +1290,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void hideControlsOverlay(boolean runAnimation) {
         super.hideControlsOverlay(mIsUIAnimationsEnabled);
+        View root = getView();
+        if (root != null) {
+            View header = root.findViewById(R.id.tube_player_header);
+            if (header != null) header.setVisibility(View.GONE);
+        }
 
         // Do throttle. Called so many times. Rely on boxing because initial state is unknown.
         if (mIsControlsShownPreviously != null && !mIsControlsShownPreviously) {
@@ -1424,6 +1460,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             } else {
                 mRowsAdapter.add(newPosition, row);
             }
+            updateTubeSuggestionsPeek();
         } else {
             Log.d(TAG, "Continue row %s %s", group.getTitle(), System.currentTimeMillis());
 
@@ -1573,6 +1610,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         mVideoGroupAdapters.clear();
         mPendingFocus = null;
+        updateTubeSuggestionsPeek();
     }
 
     @Override

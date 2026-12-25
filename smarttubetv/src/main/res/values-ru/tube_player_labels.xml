@@ -1,0 +1,5 @@
+<resources>
+    <string name="tube_player_description">Описание</string>
+    <string name="tube_player_subscribe">Подписаться</string>
+    <string name="tube_player_subscribed">Вы подписаны</string>
+</resources>

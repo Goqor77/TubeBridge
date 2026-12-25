@@ -919,9 +919,14 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         setSelectEffectEnabled(false);
 
         mPlaybackControlsPresenter = new ControlBarPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.lb_control_bar);
-        mPlaybackControlsPresenter.setDefaultFocusToMiddle(false);
+        mPlaybackControlsPresenter.mTubeGrouped = true;
+        mPlaybackControlsPresenter.mTubePrimary = true;
+        mPlaybackControlsPresenter.setSharedFocusEnabled(false);
+        mPlaybackControlsPresenter.setDefaultFocusToMiddle(true);
         mPlaybackControlsPresenter.setFocusRecovery(true);
         mSecondaryControlsPresenter = new ControlBarPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.lb_control_bar);
+        mSecondaryControlsPresenter.mTubeGrouped = true;
+        mSecondaryControlsPresenter.setSharedFocusEnabled(false);
         mSecondaryControlsPresenter.setDefaultFocusToMiddle(false);
         mSecondaryControlsPresenter.setFocusRecovery(true);
 
@@ -1047,8 +1052,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
     private void initRow(final ViewHolder vh) {
         vh.mControlsVh = (ControlBarPresenter.ViewHolder) mPlaybackControlsPresenter
                 .onCreateViewHolder(vh.mControlsDock);
-        vh.mProgressBar.setProgressColor(mProgressColorSet ? mProgressColor
-                : getDefaultProgressColor(vh.mControlsDock.getContext()));
+        vh.mProgressBar.setProgressColor(Color.WHITE);
         vh.mProgressBar.setSecondaryProgressColor(mSecondaryProgressColorSet
                 ? mSecondaryProgressColor
                 : getDefaultSecondaryProgressColor(vh.mControlsDock.getContext()));
@@ -1081,7 +1085,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         if (row.getItem() == null) {
             vh.mDescriptionDock.setVisibility(View.GONE);
         } else {
-            vh.mDescriptionDock.setVisibility(View.VISIBLE);
+            vh.mDescriptionDock.setVisibility(View.GONE);
             if (vh.mDescriptionViewHolder != null) {
                 mDescriptionPresenter.onBindViewHolder(vh.mDescriptionViewHolder, row.getItem());
             }
@@ -1090,7 +1094,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         if (row.getImageDrawable() == null) {
             vh.mImageView.setVisibility(View.GONE);
         } else {
-            vh.mImageView.setVisibility(View.VISIBLE);
+            vh.mImageView.setVisibility(View.GONE);
         }
         vh.mImageView.setImageDrawable(row.getImageDrawable());
 
