@@ -24,8 +24,12 @@ jobs:
           test -f MediaServiceCore/core_settings.gradle
           git submodule status --recursive
           chmod +x gradlew
+           - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
       - name: Install required NDK
         run: sdkmanager "ndk;21.0.6113669"
+        
       - name: Build debug APKs
         run: ./gradlew --no-daemon :smarttubetv:assembleStfdroidDebug --stacktrace
       - name: Collect APKs
