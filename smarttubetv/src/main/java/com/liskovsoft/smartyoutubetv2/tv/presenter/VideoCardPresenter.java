@@ -253,11 +253,13 @@ public class VideoCardPresenter extends LongClickPresenter {
     }
     
     protected Pair<Integer, Integer> getCardDimensPx(Context context) {
-        if ((mTubeCardStyle && mHomeShelf != 0) || mHomeShelf == 3) {
+        // Keep the existing playback suggestions size; all normal browse cards
+        // share the Home size through GridFragmentHelper (including search).
+        if (mHomeShelf == 3) {
             int screenWidth = context.getResources().getDisplayMetrics().widthPixels;
             int screenHeight = context.getResources().getDisplayMetrics().heightPixels;
             if (screenWidth > screenHeight) {
-                int width = Math.round(screenWidth * (mHomeShelf == 1 ? 0.375f : mHomeShelf == 3 ? 0.30f : 0.275f));
+                int width = Math.round(screenWidth * 0.30f);
                 return new Pair<>(width, Math.round(width * 9f / 16f));
             }
         }

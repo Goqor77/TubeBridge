@@ -24,6 +24,19 @@ public class GridFragmentHelper {
     private static final Runnable sInvalidate = GridFragmentHelper::invalidate;
     private static final int MIN_ADAPTER_SIZE = 6;
 
+    // Match the original TubeBridge Home shelf, independently of theme or section.
+    private static Pair<Integer, Integer> getHomeVideoCardDimens(Context context, int cardWidthResId) {
+        if (cardWidthResId != R.dimen.card_width) {
+            return null; // Keep Shorts, channel, search field and settings cards unchanged.
+        }
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        if (metrics.widthPixels <= metrics.heightPixels) {
+            return null; // Preserve the existing portrait layout.
+        }
+        int width = Math.round(metrics.widthPixels * 0.375f);
+        return new Pair<>(width, Math.round(width * 9f / 16f));
+    }
+
     private static void invalidate() {
         sCardDimensPx.clear();
         sMaxColsNum.clear();
@@ -44,7 +57,9 @@ public class GridFragmentHelper {
     }
 
     private static float getMaxColsNumFloat(Context context, int cardWidthResId, float cardScale) {
-        Float maxColsNum = sMaxColsNum.get(cardWidthResId);
+        // Recalculate standard video columns when the viewport changes. Do not
+        // reuse the legacy small-card column count for the enlarged cards.
+        Float maxColsNum = cardWidthResId == R.dimen.card_width ? null : sMaxColsNum.get(cardWidthResId);
 
         if (maxColsNum != null) {
             return maxColsNum;
@@ -78,11 +93,14 @@ public class GridFragmentHelper {
             displayWidthPx = Math.max(displayMetrics.widthPixels, displayMetrics.heightPixels);
         }
 
-        float cardWidthPx = res.getDimensionPixelSize(cardWidthResId) * cardScale;
+        Pair<Integer, Integer> homeSize = getHomeVideoCardDimens(context, cardWidthResId);
+        float cardWidthPx = homeSize != null ? homeSize.first : res.getDimensionPixelSize(cardWidthResId) * cardScale;
         float cardSpacingPx = res.getDimensionPixelSize(R.dimen.grid_item_horizontal_spacing);
 
-        // Get into consideration space from grid sides
-        return (displayWidthPx - displayWidthPx * 0.1f * uiScale) / (cardWidthPx + cardSpacingPx);
+        // Get into consideration space from grid sides. The large-card grid
+        // must never request zero columns, even with very large UI scaling.
+        float columns = (displayWidthPx - displayWidthPx * 0.1f * uiScale) / (cardWidthPx + cardSpacingPx);
+        return homeSize != null ? Math.max(1f, columns) : columns;
     }
 
     public static Pair<Integer, Integer> getCardDimensPx(Context context, int cardWidthResId, int cardHeightResId, float cardScale) {
@@ -90,6 +108,10 @@ public class GridFragmentHelper {
     }
 
     public static Pair<Integer, Integer> getCardDimensPx(Context context, int cardWidthResId, int cardHeightResId, float cardScale, boolean isSingleColumn) {
+        Pair<Integer, Integer> homeSize = getHomeVideoCardDimens(context, cardWidthResId);
+        if (homeSize != null && cardHeightResId == R.dimen.card_height) {
+            return homeSize; // Exact 16:9 Home size; no rounding up to fill the grid.
+        }
         Pair<Integer, Integer> cardDimensPx = sCardDimensPx.get(cardWidthResId);
         if (cardDimensPx != null) {
             return cardDimensPx;

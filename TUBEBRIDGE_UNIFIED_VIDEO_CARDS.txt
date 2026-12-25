@@ -1,0 +1,5 @@
+TubeBridge 1.0.0 - Unified video cards
+Developer: Hamato Yoshi
+Extract over existing complete source root. Cumulative patch based on Connect Design Update.
+Regular landscape video thumbnails share the Home width (37.5% of viewport width) and 16:9 height, including standard rows, grids, search and channel uploads, in every theme. Normal video grid column count uses this width; split channel grids keep at least one column. Shorts, channel identity cards, settings, player suggestions and portrait sizing retain their previous rules. No changes to player layout, mobile web remote, keyboard, theme resources or startup animation.
+Validation: 51 assertions against actual GridFragmentHelper compiled with minimal test stubs; Java 8 syntax parsed for all three changed Java files. No Android compilation or device rendering performed.
