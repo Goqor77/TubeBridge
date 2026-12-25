@@ -13,4 +13,5 @@
     <string name="tube_settings_desc_afr">Автоподстройка частоты экрана</string>
     <string name="tube_settings_desc_backup">Сохранение и восстановление настроек</string>
     <string name="tube_settings_desc_about">Версия, обновления и информация</string>
+    <string name="tube_settings_desc_seek">Перемотка вперёд и назад на 5 или 10 секунд</string>
 </resources>

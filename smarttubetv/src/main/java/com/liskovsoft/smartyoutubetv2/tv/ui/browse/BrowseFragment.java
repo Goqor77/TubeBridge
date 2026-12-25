@@ -76,6 +76,12 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     }
 
     @Override
+    protected int getPinnedBrowseTitleHeight() {
+        // The rail starts directly below the toolbar, in all TubeBridge themes.
+        return isTubeNavigationEnabled() ? getResources().getDimensionPixelSize(R.dimen.tube_rail_top) : 0;
+    }
+
+    @Override
     protected int getCollapsedHeadersMarginStart() {
         return isTubeNavigationEnabled() ? getResources().getDimensionPixelSize(R.dimen.tube_rail_width) : 0;
     }
@@ -154,6 +160,14 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         View root = super.onCreateView(inflater, container, savedInstanceState);
 
         mProgressBarManager.setRootView((ViewGroup) root);
+        if (getPinnedBrowseTitleHeight() > 0 && getTitleView() != null) {
+            View title = getTitleView();
+            // The standard title style uses large symmetric padding; retain its top
+            // inset and reduce the bottom inset to fit the fixed 92dp toolbar.
+            int bottom = Math.round(8 * getResources().getDisplayMetrics().density);
+            title.setPaddingRelative(title.getPaddingStart(), title.getPaddingTop(),
+                    title.getPaddingEnd(), Math.min(title.getPaddingBottom(), bottom));
+        }
         installTubeRail(root);
 
         return root;

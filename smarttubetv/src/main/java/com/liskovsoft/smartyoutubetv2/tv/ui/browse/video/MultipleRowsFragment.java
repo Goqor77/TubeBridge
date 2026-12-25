@@ -50,7 +50,6 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     private VideoGroupPresenter mMainPresenter;
     private VideoCardPresenter mCardPresenter;
     private VideoCardPresenter mHomeHeroPresenter;
-    private VideoCardPresenter mHomeShelfPresenter;
     private ShortsCardPresenter mShortsPresenter;
     private int mSelectedRowIndex = -1;
     private ChannelHeaderCallback mChannelHeaderCallback;
@@ -62,7 +61,6 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         mMainPresenter = getMainPresenter();
         mCardPresenter = new VideoCardPresenter();
         mHomeHeroPresenter = new VideoCardPresenter(1);
-        mHomeShelfPresenter = new VideoCardPresenter(2);
         mShortsPresenter = new ShortsCardPresenter();
         mBackgroundManager = ((LeanbackActivity) getActivity()).getBackgroundManager();
 
@@ -111,7 +109,6 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         setOnItemViewSelectedListener(new ItemViewSelectedListener());
         mCardPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
         mHomeHeroPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
-        mHomeShelfPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
         mShortsPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
     }
 
@@ -261,9 +258,10 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
             boolean home = this instanceof VideoRowsFragment
                     && com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.instance(getContext()).isHomeSection();
-            boolean firstShelf = group.getPosition() == 0 || mRowsAdapter.size() == 0;
+            // All standard Home shelves use the same large 16:9 card presenter.
+            // Shorts keep their own vertical presenter, and other screens keep their sizing.
             Presenter cardPresenter = group.isShorts() ? mShortsPresenter : home
-                    ? (firstShelf ? mHomeHeroPresenter : mHomeShelfPresenter) : mCardPresenter;
+                    ? mHomeHeroPresenter : mCardPresenter;
             VideoGroupObjectAdapter videoGroupAdapter = new VideoGroupObjectAdapter(group, cardPresenter);
 
             mVideoGroupAdapters.put(videoGroupId, videoGroupAdapter);

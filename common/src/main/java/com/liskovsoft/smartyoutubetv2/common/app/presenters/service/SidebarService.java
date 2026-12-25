@@ -71,6 +71,7 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public void enableSection(int sectionId, boolean enabled) {
+        if (sectionId == MediaGroup.TYPE_KIDS_HOME) enabled = false;
         if (enabled) {
             if (sectionId == MediaGroup.TYPE_SETTINGS) {
                 mIsSettingsSectionEnabled = true; // prevent Settings lock
@@ -240,7 +241,6 @@ public class SidebarService implements ProfileChangeListener {
         mDefaultSections.put(R.string.header_home, MediaGroup.TYPE_HOME);
         mDefaultSections.put(R.string.header_shorts, MediaGroup.TYPE_SHORTS);
         mDefaultSections.put(R.string.header_trending, MediaGroup.TYPE_TRENDING);
-        mDefaultSections.put(R.string.header_kids_home, MediaGroup.TYPE_KIDS_HOME);
         mDefaultSections.put(R.string.header_sports, MediaGroup.TYPE_SPORTS);
         mDefaultSections.put(R.string.badge_live, MediaGroup.TYPE_LIVE);
         mDefaultSections.put(R.string.header_gaming, MediaGroup.TYPE_GAMING);
@@ -306,6 +306,9 @@ public class SidebarService implements ProfileChangeListener {
         enableSection(MediaGroup.TYPE_SETTINGS, true);
 
         cleanupPinnedItems();
+        Helpers.removeIf(mPinnedItems, item -> item != null && item.sectionId == MediaGroup.TYPE_KIDS_HOME);
+        if (mBootSectionId == MediaGroup.TYPE_KIDS_HOME) mBootSectionId = MediaGroup.TYPE_HOME;
+        persistState();
     }
 
     private void transferOldPinnedItems() {

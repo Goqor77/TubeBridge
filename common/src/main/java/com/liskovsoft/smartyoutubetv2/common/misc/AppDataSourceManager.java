@@ -1,6 +1,10 @@
 package com.liskovsoft.smartyoutubetv2.common.misc;
 
 import android.content.Context;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
+import com.liskovsoft.smartyoutubetv2.common.autoframerate.AutoFrameRateHelper;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
@@ -46,6 +50,12 @@ public class AppDataSourceManager {
         settingItems.add(new SettingsItem(
                 context.getString(R.string.settings_player), () -> PlayerSettingsPresenter.instance(context).show(), R.drawable.settings_player, context.getString(R.string.tube_settings_desc_player)));
         settingItems.add(new SettingsItem(
+                context.getString(R.string.seek_interval), () -> {
+                    AppDialogPresenter dialog = AppDialogPresenter.instance(context);
+                    AppDialogUtil.appendSeekIntervalDialogItems(context, dialog, PlayerData.instance(context), true);
+                    dialog.showDialog(context.getString(R.string.seek_interval));
+                }, R.drawable.settings_player, context.getString(R.string.tube_settings_desc_seek)));
+        settingItems.add(new SettingsItem(
                 context.getString(R.string.settings_main_ui), () -> MainUISettingsPresenter.instance(context).show(), R.drawable.settings_main_ui, context.getString(R.string.tube_settings_desc_main_ui)));
         settingItems.add(new SettingsItem(
                 context.getString(R.string.settings_search), () -> SearchSettingsPresenter.instance(context).show(), R.drawable.settings_search, context.getString(R.string.tube_settings_desc_search)));
@@ -61,8 +71,10 @@ public class AppDataSourceManager {
                 context.getString(R.string.content_block_provider), () -> SponsorBlockSettingsPresenter.instance(context).show(), R.drawable.settings_block, context.getString(R.string.tube_settings_desc_block)));
         settingItems.add(new SettingsItem(
                 context.getString(R.string.dearrow_provider), () -> DeArrowSettingsPresenter.instance(context).show(), R.drawable.settings_dearrow, context.getString(R.string.tube_settings_desc_dearrow)));
-        settingItems.add(new SettingsItem(
-                context.getString(R.string.auto_frame_rate), () -> AutoFrameRateSettingsPresenter.instance(context).show(), R.drawable.settings_afr, context.getString(R.string.tube_settings_desc_afr)));
+        if (AutoFrameRateHelper.instance(context).isSupported()) {
+            settingItems.add(new SettingsItem(
+                    context.getString(R.string.auto_frame_rate), () -> AutoFrameRateSettingsPresenter.instance(context).show(), R.drawable.settings_afr, context.getString(R.string.tube_settings_desc_afr)));
+        }
         settingItems.add(new SettingsItem(
                 context.getString(R.string.app_backup_restore), () -> BackupSettingsPresenter.instance(context).show(), R.drawable.settings_backup, context.getString(R.string.tube_settings_desc_backup)));
 

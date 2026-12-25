@@ -56,27 +56,23 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
     public void show() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
-        appendPlaybackModeCategory(settingsPresenter);
+        AppDialogUtil.appendSeekIntervalDialogItems(getContext(), settingsPresenter, mPlayerData, false);
         appendVideoPresetsCategory(settingsPresenter);
-        appendPlayerButtonsCategory(settingsPresenter);
-        //appendNetworkEngineCategory(settingsPresenter);
-        appendVideoBufferCategory(settingsPresenter);
-        appendVideoZoomCategory(settingsPresenter);
         appendVideoSpeedCategory(settingsPresenter);
         appendAudioLanguageCategory(settingsPresenter);
-        appendAudioDelayCategory(settingsPresenter);
-        appendMasterVolumeCategory(settingsPresenter);
         appendOKButtonCategory(settingsPresenter);
         appendUIAutoHideCategory(settingsPresenter);
-        appendSeekTypeCategory(settingsPresenter);
         appendSeekingPreviewCategory(settingsPresenter);
-        AppDialogUtil.appendSeekIntervalDialogItems(getContext(), settingsPresenter, mPlayerData, false);
-        //appendRememberSpeedCategory(settingsPresenter);
-        //appendScreenOffTimeoutCategory(settingsPresenter);
+        appendSeekTypeCategory(settingsPresenter);
+        appendPlaybackModeCategory(settingsPresenter);
+        appendVideoZoomCategory(settingsPresenter);
+        appendMasterVolumeCategory(settingsPresenter);
+        appendSleepTimerCategory(settingsPresenter);
+        appendPlayerButtonsCategory(settingsPresenter);
+        appendVideoBufferCategory(settingsPresenter);
+        appendAudioDelayCategory(settingsPresenter);
         appendEndingTimeCategory(settingsPresenter);
         appendPixelRatioCategory(settingsPresenter);
-        //appendPlayerExitCategory(settingsPresenter);
-        appendSleepTimerCategory(settingsPresenter);
         appendMiscCategory(settingsPresenter);
         appendDeveloperCategory(settingsPresenter);
 
@@ -165,7 +161,6 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         for (int[] pair : new int[][] {
                 {R.string.player_seek_preview_none, PlayerData.SEEK_PREVIEW_NONE},
                 {R.string.player_seek_preview_single, PlayerData.SEEK_PREVIEW_SINGLE},
-                {R.string.player_seek_preview_carousel_slow, PlayerData.SEEK_PREVIEW_CAROUSEL_SLOW},
                 {R.string.player_seek_preview_carousel_fast, PlayerData.SEEK_PREVIEW_CAROUSEL_FAST}}) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]),
                     optionItem -> mPlayerData.setSeekPreviewMode(pair[1]),
@@ -209,7 +204,6 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
                 {R.string.content_block_provider, PlayerTweaksData.PLAYER_BUTTON_CONTENT_BLOCK},
                 {R.string.seek_interval, PlayerTweaksData.PLAYER_BUTTON_SEEK_INTERVAL},
                 {R.string.share_link, PlayerTweaksData.PLAYER_BUTTON_SHARE},
-                {R.string.action_video_info, PlayerTweaksData.PLAYER_BUTTON_VIDEO_INFO},
                 {R.string.action_debug_info, PlayerTweaksData.PLAYER_BUTTON_VIDEO_STATS},
                 {R.string.action_playback_queue, PlayerTweaksData.PLAYER_BUTTON_PLAYBACK_QUEUE},
                 {R.string.screen_dimming, PlayerTweaksData.PLAYER_BUTTON_SCREEN_DIMMING},
@@ -229,6 +223,7 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
                 {R.string.action_previous, PlayerTweaksData.PLAYER_BUTTON_PREVIOUS},
                 {R.string.playback_settings, PlayerTweaksData.PLAYER_BUTTON_HIGH_QUALITY}
         }) {
+            if (pair[1] == PlayerTweaksData.PLAYER_BUTTON_AFR && !com.liskovsoft.smartyoutubetv2.common.autoframerate.AutoFrameRateHelper.instance(getContext()).isSupported()) continue;
             options.add(UiOptionItem.from(getContext().getString(pair[0]), optionItem -> {
                 if (optionItem.isSelected()) {
                     mPlayerTweaksData.setPlayerButtonEnabled(pair[1]);
@@ -511,13 +506,17 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         //        option -> mPlayerTweaksData.setNetworkErrorFixingDisabled(option.isSelected()),
         //        mPlayerTweaksData.isNetworkErrorFixingDisabled()));
 
-        // Oculus Quest fix: back button not closing the activity
-        options.add(UiOptionItem.from(getContext().getString(R.string.oculus_quest_fix),
-                option -> {
-                    mPlayerTweaksData.setOculusQuestFixEnabled(option.isSelected());
-                    mRestartApp = true;
-                },
-                mPlayerTweaksData.isOculusQuestFixEnabled()));
+        // Only relevant to Meta/Oculus headsets.
+        if ("oculus".equalsIgnoreCase(android.os.Build.MANUFACTURER) || "meta".equalsIgnoreCase(android.os.Build.MANUFACTURER)) {
+            // Oculus Quest fix: back button not closing the activity
+            options.add(UiOptionItem.from(getContext().getString(R.string.oculus_quest_fix),
+                    option -> {
+                        mPlayerTweaksData.setOculusQuestFixEnabled(option.isSelected());
+                        mRestartApp = true;
+                    },
+                    mPlayerTweaksData.isOculusQuestFixEnabled()));
+
+        }
 
         //options.add(UiOptionItem.from(getContext().getString(R.string.prefer_ipv4),
         //        getContext().getString(R.string.prefer_ipv4_desc),

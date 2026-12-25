@@ -1,0 +1,7 @@
+TubeBridge 1.0.0 - Uniform Home Cards & Pinned Toolbar
+Developer: Hamato Yoshi
+Cumulative replacement for TV Controls & Settings patch. Apply on top of the 1.0.0 final source update.
+All regular Home shelves use the existing hero presenter (37.5% of screen width in TubeBridge TV themes); vertical Shorts retain their layout.
+The browse title is pinned in TubeBridge themes, with the header and content docks below it and adjusted window alignment. Other themes retain stock behavior.
+Includes previous Home/Player, Startup Animation, and TV Controls/Settings changes. No changes to APK Builder, signing or version.
+Static checks only: Android compilation and D-pad/visual testing still required.

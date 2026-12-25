@@ -69,7 +69,7 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
     }
 
     private void setupAdapter() {
-        VerticalGridPresenter presenter = new VerticalGridPresenter(ViewUtil.FOCUS_ZOOM_FACTOR, ViewUtil.FOCUS_DIMMER_ENABLED);
+        VerticalGridPresenter presenter = new VerticalGridPresenter(androidx.leanback.widget.FocusHighlight.ZOOM_FACTOR_NONE, false);
         presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         // Reserve room for the navigation rail, focus scaling and grid padding.
         int maxColumns = GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.settings_card_width);

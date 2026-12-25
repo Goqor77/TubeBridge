@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData.ColorScheme;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.TubeIntroPreferences;
 import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
 
 import java.util.ArrayList;
@@ -51,6 +52,7 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         appendTopButtonsCategory(settingsPresenter);
         appendColorScheme(settingsPresenter);
         appendPerformanceMode(settingsPresenter);
+        appendStartupAnimation(settingsPresenter);
         if (Build.VERSION.SDK_INT > 19) {
             appendCardTextScrollSpeed(settingsPresenter);
         }
@@ -87,6 +89,14 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         }
 
         settingsPresenter.appendCheckedCategory(getContext().getString(R.string.various_buttons), options);
+    }
+
+    private void appendStartupAnimation(AppDialogPresenter settingsPresenter) {
+        List<OptionItem> options = new ArrayList<>();
+        options.add(UiOptionItem.from(getContext().getString(R.string.tube_intro_enabled),
+                option -> TubeIntroPreferences.setEnabled(getContext(), option.isSelected()),
+                TubeIntroPreferences.isEnabled(getContext())));
+        settingsPresenter.appendCheckedCategory(getContext().getString(R.string.tube_intro_title), options);
     }
 
     private void appendPerformanceMode(AppDialogPresenter settingsPresenter) {

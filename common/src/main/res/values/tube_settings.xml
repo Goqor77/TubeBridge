@@ -13,4 +13,5 @@
     <string name="tube_settings_desc_afr">Match the display refresh rate</string>
     <string name="tube_settings_desc_backup">Save or restore settings</string>
     <string name="tube_settings_desc_about">Version, updates and app information</string>
+    <string name="tube_settings_desc_seek">Choose 5 or 10 seconds for forward and backward</string>
 </resources>

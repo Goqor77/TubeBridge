@@ -49,7 +49,7 @@ public class VideoCardPresenter extends LongClickPresenter {
     private int mThumbQuality;
     private int mWidth;
     private int mHeight;
-    // 0: existing grid sizing; 1: home hero shelf; 2: home regular shelf.
+    // 0: existing grid sizing; 1: home hero shelf; 2: home regular shelf; 3: player suggestions.
     private final int mHomeShelf;
 
     public VideoCardPresenter() { this(0); }
@@ -253,11 +253,11 @@ public class VideoCardPresenter extends LongClickPresenter {
     }
     
     protected Pair<Integer, Integer> getCardDimensPx(Context context) {
-        if (mTubeCardStyle && mHomeShelf != 0) {
+        if ((mTubeCardStyle && mHomeShelf != 0) || mHomeShelf == 3) {
             int screenWidth = context.getResources().getDisplayMetrics().widthPixels;
             int screenHeight = context.getResources().getDisplayMetrics().heightPixels;
             if (screenWidth > screenHeight) {
-                int width = Math.round(screenWidth * (mHomeShelf == 1 ? 0.375f : 0.275f));
+                int width = Math.round(screenWidth * (mHomeShelf == 1 ? 0.375f : mHomeShelf == 3 ? 0.30f : 0.275f));
                 return new Pair<>(width, Math.round(width * 9f / 16f));
             }
         }

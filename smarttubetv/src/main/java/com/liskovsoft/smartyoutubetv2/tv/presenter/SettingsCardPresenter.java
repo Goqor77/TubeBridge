@@ -45,7 +45,7 @@ public class SettingsCardPresenter extends Presenter {
         int textColor = focused || luminance > 0.60f ? Color.rgb(17, 17, 17) : Color.WHITE;
         int detailColor = focused || luminance > 0.60f ? Color.rgb(70, 70, 70) : Color.rgb(215, 215, 215);
         GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(12 * context.getResources().getDisplayMetrics().density);
+        shape.setCornerRadius(16 * context.getResources().getDisplayMetrics().density);
         shape.setColor(focused ? Color.WHITE : background);
         if (focused && luminance > 0.60f) shape.setStroke(Math.max(1, Math.round(2 * context.getResources().getDisplayMetrics().density)), Color.rgb(24, 24, 24));
         view.setBackground(shape);

@@ -163,7 +163,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     }
 
     public int getSeekPreviewMode() {
-        return mSeekPreviewMode;
+        return mSeekPreviewMode == SEEK_PREVIEW_CAROUSEL_SLOW ? SEEK_PREVIEW_CAROUSEL_FAST : mSeekPreviewMode;
     }
 
     public void setSeekPreviewMode(int mode) {
@@ -740,11 +740,11 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
     }
 
     public int getSeekIncrementMs() {
-        return mSeekIncrementMs;
+        return mSeekIncrementMs == 5_000 ? 5_000 : 10_000;
     }
 
     public void setSeekIncrementMs(int seekIncrementMs) {
-        mSeekIncrementMs = seekIncrementMs;
+        mSeekIncrementMs = seekIncrementMs == 5_000 ? 5_000 : 10_000;
         persistState();
     }
 

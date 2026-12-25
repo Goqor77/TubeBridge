@@ -725,6 +725,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     boolean mCanShowHeaders = true;
     private int mContainerListMarginStart;
     private int mContainerListAlignTop;
+    private int mPinnedTitleInset;
     private boolean mMainFragmentScaleEnabled = true;
     OnItemViewSelectedListener mExternalOnItemViewSelectedListener;
     private OnItemViewClickedListener mOnItemViewClickedListener;
@@ -1295,10 +1296,20 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         mBrowseFrame.setOnFocusSearchListener(mOnFocusSearchListener);
 
         installTitleView(inflater, mBrowseFrame, savedInstanceState);
+        // Reserve a real viewport below the pinned toolbar instead of painting it over rows.
+        mPinnedTitleInset = getTitleView() != null ? Math.max(0, getPinnedBrowseTitleHeight()) : 0;
+        if (mPinnedTitleInset > 0) {
+            View title = getTitleView();
+            ViewGroup.LayoutParams titleParams = title.getLayoutParams();
+            titleParams.height = mPinnedTitleInset;
+            title.setLayoutParams(titleParams);
+            reservePinnedTitleSpace(root.findViewById(R.id.browse_container_dock));
+            reservePinnedTitleSpace(root.findViewById(R.id.browse_headers_dock));
+        }
 
         mScaleFrameLayout = (ScaleFrameLayout) root.findViewById(R.id.scale_frame);
         mScaleFrameLayout.setPivotX(0);
-        mScaleFrameLayout.setPivotY(mContainerListAlignTop);
+        mScaleFrameLayout.setPivotY(getContentAlignmentTop());
 
         // MOD: touch support improvements. Show side bar by clicking on the left padding area.
         View dock = root.findViewById(R.id.browse_headers_dock);
@@ -1372,6 +1383,10 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     }
 
     void updateTitleViewVisibility() {
+        if (mPinnedTitleInset > 0) {
+            showTitle(TitleViewAdapter.FULL_VIEW_VISIBLE);
+            return;
+        }
         if (!mShowingHeaders) {
             boolean showTitleView;
             if (mIsPageRow && mMainFragmentAdapter != null) {
@@ -1460,6 +1475,23 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         mHeadersSupportFragment.setHeadersEnabled(show);
         setHeadersOnScreen(show);
         expandMainFragment(!show);
+    }
+
+    /** Optional fixed top toolbar, in pixels. Zero preserves stock Leanback behavior. */
+    protected int getPinnedBrowseTitleHeight() {
+        return 0;
+    }
+
+    private void reservePinnedTitleSpace(View dock) {
+        if (dock == null) return;
+        MarginLayoutParams params = (MarginLayoutParams) dock.getLayoutParams();
+        params.topMargin = mPinnedTitleInset;
+        dock.setLayoutParams(params);
+    }
+
+    private int getContentAlignmentTop() {
+        // Existing window-alignment values are measured from the old full-screen origin.
+        return Math.max(0, mContainerListAlignTop - mPinnedTitleInset);
     }
 
     /** Extra space for a persistent compact navigation rail, if supplied by a subclass. */
@@ -1674,7 +1706,8 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     @Override
     public void onStart() {
         super.onStart();
-        mHeadersSupportFragment.setAlignment(mContainerListAlignTop);
+        mHeadersSupportFragment.setAlignment(getContentAlignmentTop());
+        if (mPinnedTitleInset > 0) updateTitleViewVisibility();
         setMainFragmentAlignment();
 
         if (mCanShowHeaders && mShowingHeaders && mHeadersSupportFragment != null
@@ -1715,7 +1748,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     }
 
     private void setMainFragmentAlignment() {
-        int alignOffset = mContainerListAlignTop;
+        int alignOffset = getContentAlignmentTop();
         if (mMainFragmentScaleEnabled
                 && mMainFragmentAdapter.isScalingEnabled()
                 && mShowingHeaders) {

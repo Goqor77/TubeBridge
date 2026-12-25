@@ -210,7 +210,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (mRowsSupportFragment == null || mRowsSupportFragment.getVerticalGridView() == null) return;
         androidx.leanback.widget.VerticalGridView grid = mRowsSupportFragment.getVerticalGridView();
         int base = getResources().getDimensionPixelSize(androidx.leanback.R.dimen.lb_playback_controls_padding_bottom);
-        int peek = isSuggestionsEmpty() ? 0 : Math.round(100 * getResources().getDisplayMetrics().density);
+        int peek = isSuggestionsEmpty() ? 0 : Math.round(getResources().getDisplayMetrics().heightPixels * 0.19f);
         int offset = -base - (getPlayerRowIndex() == 0 ? peek : 0);
         if (grid.getWindowAlignmentOffset() != offset) grid.setWindowAlignmentOffset(offset);
     }
@@ -732,7 +732,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private void initPresenters() {
-        mRowPresenter = new CustomListRowPresenter() {
+        mRowPresenter = new CustomListRowPresenter(getContext()) {
             @Override
             protected void onBindRowViewHolder(RowPresenter.ViewHolder holder, Object item) {
                 super.onBindRowViewHolder(holder, item);
@@ -754,7 +754,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         };
         mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
 
-        mCardPresenter = new VideoCardPresenter();
+        mCardPresenter = new VideoCardPresenter(3);
         mShortsPresenter = new ShortsCardPresenter();
     }
 

@@ -1041,13 +1041,10 @@ public class AppDialogUtil {
     public static void appendSeekIntervalDialogItems(Context context, AppDialogPresenter dialogPresenter, PlayerData playerData, boolean closeOnSelect) {
         List<OptionItem> options = new ArrayList<>();
 
-        for (int intervalMs : new int[] {1_000, 2_000, 3_000, 5_000, 7_000, 10_000, 15_000, 20_000, 30_000, 60_000}) {
+        for (int intervalMs : new int[] {5_000, 10_000}) {
             options.add(UiOptionItem.from(context.getString(R.string.seek_interval_sec, Helpers.toString(intervalMs / 1_000f)),
                     optionItem -> {
                         playerData.setSeekIncrementMs(intervalMs);
-                        if (playerData.getSeekPreviewMode() == PlayerData.SEEK_PREVIEW_CAROUSEL_SLOW) {
-                            Utils.showNotCompatibleMessage(context, R.string.player_seek_preview_carousel_slow);
-                        }
                         if (closeOnSelect) {
                             dialogPresenter.closeDialog();
                         }

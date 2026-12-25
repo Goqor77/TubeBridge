@@ -290,20 +290,8 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
          * By increasing seek speed by 1.5 every 1 second.
          */
         long calculateSeekIncrement() {
-            if (mSeekIncrementMs == -1) {
-                mSeekStartTimeMs = System.currentTimeMillis();
-                mSeekIncrementMs = mPlayerData.getSeekIncrementMs();
-            } else {
-                // increase seek speed by 1.5 every 1 second
-                long timePassed = System.currentTimeMillis() - mSeekStartTimeMs;
-                long timeFactor = timePassed / SPEED_INCREASE_PERIOD_MS;
-                if (timeFactor == 1) {
-                    mSeekStartTimeMs = System.currentTimeMillis();
-                    mSeekIncrementMs *= SPEED_INCREASE_FACTOR;
-                }
-            }
-
-            return mSeekIncrementMs;
+            // Use a fixed user-selected step, even during repeated D-pad input.
+            return mPlayerData.getSeekIncrementMs();
         }
 
         void updateThumbsInSeek(int thumbHeroIndex, boolean forward) {

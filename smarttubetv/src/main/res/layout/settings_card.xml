@@ -2,11 +2,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="@dimen/settings_card_width"
     android:layout_height="wrap_content"
-    android:minHeight="76dp"
+    android:minHeight="86dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingStart="14dp"
-    android:paddingEnd="12dp"
+    android:paddingStart="18dp"
+    android:paddingEnd="16dp"
     android:paddingTop="10dp"
     android:paddingBottom="10dp"
     android:focusable="true"
@@ -14,8 +14,8 @@
     android:descendantFocusability="blocksDescendants">
     <ImageView
         android:id="@+id/settings_image"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
         android:scaleType="fitCenter"
         android:importantForAccessibility="no"
         android:contentDescription="@null" />
@@ -23,14 +23,14 @@
         android:layout_width="0dp"
         android:layout_weight="1"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="16dp"
         android:orientation="vertical">
         <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.MarqueeTextViewCompat
             android:id="@+id/settings_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
-            android:textSize="16sp"
+            android:textSize="18sp"
             android:singleLine="true"
             android:ellipsize="end" />
         <TextView
@@ -40,7 +40,7 @@
             android:layout_marginTop="3dp"
             android:maxLines="2"
             android:ellipsize="end"
-            android:textSize="12sp" />
+            android:textSize="14sp" />
     </LinearLayout>
     <TextView
         android:id="@+id/tube_settings_chevron"

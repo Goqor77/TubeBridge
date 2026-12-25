@@ -58,6 +58,7 @@ public class HQDialogController extends BasePlayerController {
         //addBackgroundPlaybackCategory();
 
         appendOptions(mCategoriesInt);
+        AppDialogUtil.appendSeekIntervalDialogItems(getContext(), mAppDialogPresenter, getPlayerData(), false);
         appendOptions(mCategories);
 
         mAppDialogPresenter.showDialog(getContext().getString(R.string.playback_settings), this::onDialogHide);
