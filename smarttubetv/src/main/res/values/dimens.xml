@@ -135,12 +135,13 @@
     <dimen name="tooltip_y_offset_non_touch_mod">0dp</dimen>
     <dimen name="tooltip_y_offset_touch_mod">16dp</dimen>
     <!-- TubeBridge compact navigation, used only in the Dark Grey theme. -->
-    <dimen name="tube_rail_width">64dp</dimen>
+    <dimen name="tube_rail_width">48dp</dimen>
     <dimen name="tube_rail_top">92dp</dimen>
     <dimen name="tube_rail_bottom">12dp</dimen>
-    <dimen name="tube_rail_item">48dp</dimen>
-    <dimen name="tube_rail_icon">24dp</dimen>
+    <dimen name="tube_rail_item">40dp</dimen>
+    <dimen name="tube_rail_icon">20dp</dimen>
     <dimen name="lb_playback_transport_progressbar_active_bar_height">6dp</dimen>
     <dimen name="lb_playback_transport_progressbar_active_radius">7dp</dimen>
     <dimen name="lb_playback_transport_progressbar_bar_height">3dp</dimen>
+    <dimen name="tube_home_card_spacing">18dp</dimen>
 </resources>

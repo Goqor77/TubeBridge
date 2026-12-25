@@ -207,7 +207,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 }
         );
 
-        setOnSearchClickedListener(view -> SearchPresenter.instance(getContext()).startSearch(null));
+        setOnSearchClickedListener(view -> {
+            if (getContext() == null || com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.instance(getContext()).isChildModeEnabled()) return;
+            if (isTubeNavigationEnabled()) SearchPresenter.instance(getContext()).startVoice();
+            else SearchPresenter.instance(getContext()).startSearch(null);
+        });
     }
 
     private void setupFragmentFactory() {
@@ -590,6 +594,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         Drawable bridgeIcon = Utils.getDrawable(getContext(), splashPresenter.getBridgePackageName(), "app_icon");
 
         // Top right corner logo
-        setBadgeDrawable(bridgeIcon != null ? bridgeIcon : appLogoRes > 0 ? ContextCompat.getDrawable(getContext(), appLogoRes) : null);
+        if ("app.tubebridge.tv".equals(getContext().getPackageName())) {
+            int text = com.liskovsoft.smartyoutubetv2.tv.util.TubeTheme.color(getContext(), R.attr.tubeText, android.R.color.white);
+            int wordmark = android.graphics.Color.red(text) + android.graphics.Color.green(text) + android.graphics.Color.blue(text) < 384
+                    ? R.drawable.tube_home_wordmark_dark : R.drawable.tube_home_wordmark;
+            setBadgeDrawable(ContextCompat.getDrawable(getContext(), wordmark));
+        } else {
+            setBadgeDrawable(bridgeIcon != null ? bridgeIcon : appLogoRes > 0 ? ContextCompat.getDrawable(getContext(), appLogoRes) : null);
+        }
     }
 }

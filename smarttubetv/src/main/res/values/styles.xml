@@ -145,6 +145,10 @@
         <item name="android:colorAccent" tools:targetApi="21">@color/semi_red</item>
     </style>
     <style name="App.Theme.DarkGrey.Browse" parent="App.Theme.Leanback.Browse">
+        <item name="browsePaddingStart">30dp</item>
+        <item name="browsePaddingEnd">32dp</item>
+        <item name="browsePaddingTop">28dp</item>
+        <item name="browseRowsMarginTop">112dp</item>
         <item name="tubeCardStyle">true</item>
         <item name="android:windowBackground">@color/scheme_grey_shelf_background_dark</item>
         <item name="brandColor">@color/scheme_grey_background_dark</item>

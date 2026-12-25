@@ -49,6 +49,8 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     private final List<VideoGroup> mPendingUpdates = new ArrayList<>();
     private VideoGroupPresenter mMainPresenter;
     private VideoCardPresenter mCardPresenter;
+    private VideoCardPresenter mHomeHeroPresenter;
+    private VideoCardPresenter mHomeShelfPresenter;
     private ShortsCardPresenter mShortsPresenter;
     private int mSelectedRowIndex = -1;
     private ChannelHeaderCallback mChannelHeaderCallback;
@@ -59,6 +61,8 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         
         mMainPresenter = getMainPresenter();
         mCardPresenter = new VideoCardPresenter();
+        mHomeHeroPresenter = new VideoCardPresenter(1);
+        mHomeShelfPresenter = new VideoCardPresenter(2);
         mShortsPresenter = new ShortsCardPresenter();
         mBackgroundManager = ((LeanbackActivity) getActivity()).getBackgroundManager();
 
@@ -106,6 +110,8 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         setOnItemViewClickedListener(new ItemViewClickedListener());
         setOnItemViewSelectedListener(new ItemViewSelectedListener());
         mCardPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
+        mHomeHeroPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
+        mHomeShelfPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
         mShortsPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
     }
 
@@ -253,7 +259,12 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
             HeaderItem rowHeader = new HeaderItem(group.getTitle());
             int videoGroupId = group.getId(); // Create unique int from category.
 
-            VideoGroupObjectAdapter videoGroupAdapter = new VideoGroupObjectAdapter(group, group.isShorts() ? mShortsPresenter : mCardPresenter);
+            boolean home = this instanceof VideoRowsFragment
+                    && com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.instance(getContext()).isHomeSection();
+            boolean firstShelf = group.getPosition() == 0 || mRowsAdapter.size() == 0;
+            Presenter cardPresenter = group.isShorts() ? mShortsPresenter : home
+                    ? (firstShelf ? mHomeHeroPresenter : mHomeShelfPresenter) : mCardPresenter;
+            VideoGroupObjectAdapter videoGroupAdapter = new VideoGroupObjectAdapter(group, cardPresenter);
 
             mVideoGroupAdapters.put(videoGroupId, videoGroupAdapter);
 

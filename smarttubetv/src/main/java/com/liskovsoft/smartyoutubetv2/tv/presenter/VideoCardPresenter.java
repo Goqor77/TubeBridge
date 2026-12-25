@@ -49,6 +49,12 @@ public class VideoCardPresenter extends LongClickPresenter {
     private int mThumbQuality;
     private int mWidth;
     private int mHeight;
+    // 0: existing grid sizing; 1: home hero shelf; 2: home regular shelf.
+    private final int mHomeShelf;
+
+    public VideoCardPresenter() { this(0); }
+    public VideoCardPresenter(int homeShelf) { mHomeShelf = homeShelf; }
+
 
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
@@ -99,8 +105,15 @@ public class VideoCardPresenter extends LongClickPresenter {
             if (title != null) title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             if (metadata != null) metadata.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         }
-        cardView.setTitleLinesNum(isCardMultilineTitleEnabled ? 2 : 1);
-        cardView.setContentLinesNum(isCardMultilineSubtitleEnabled ? 2 : 1);
+        boolean homeLayout = mTubeCardStyle && mHomeShelf != 0;
+        cardView.setTitleLinesNum(homeLayout || isCardMultilineTitleEnabled ? 2 : 1);
+        cardView.setContentLinesNum(homeLayout || isCardMultilineSubtitleEnabled ? 2 : 1);
+        if (homeLayout) {
+            TextView title = cardView.findViewById(R.id.title_text);
+            TextView metadata = cardView.findViewById(R.id.content_text);
+            if (title != null) title.setTextSize(TypedValue.COMPLEX_UNIT_SP, mHomeShelf == 1 ? 19 : 16);
+            if (metadata != null) metadata.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        }
         cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled);
         cardView.setTextScrollSpeed(cardTextScrollSpeed);
         cardView.setFocusable(true);
@@ -121,13 +134,14 @@ public class VideoCardPresenter extends LongClickPresenter {
         int textColor = selected ? mSelectedTextColor : mDefaultTextColor;
         if (mTubeCardStyle) {
             backgroundColor = mDefaultBackgroundColor;
-            textColor = mDefaultTextColor;
+            textColor = mHomeShelf != 0 && !selected
+                    ? TubeTheme.color(view.getContext(), R.attr.tubeSecondaryText, R.color.tube_metadata) : mDefaultTextColor;
             View image = view.findViewById(R.id.main_image_wrapper);
             if (image != null && VERSION.SDK_INT >= 23) {
                 android.graphics.drawable.GradientDrawable outline = new android.graphics.drawable.GradientDrawable();
                 outline.setColor(android.graphics.Color.TRANSPARENT);
                 outline.setCornerRadius(view.getResources().getDimension(R.dimen.lb_rounded_rect_corner_radius));
-                outline.setStroke(Math.max(1, Math.round(2 * view.getResources().getDisplayMetrics().density)),
+                outline.setStroke(Math.max(1, Math.round((mHomeShelf == 1 ? 4 : 3) * view.getResources().getDisplayMetrics().density)),
                         TubeTheme.color(view.getContext(), R.attr.tubeFocusColor, R.color.tube_focus));
                 image.setForeground(selected ? outline : null);
             }
@@ -239,6 +253,14 @@ public class VideoCardPresenter extends LongClickPresenter {
     }
     
     protected Pair<Integer, Integer> getCardDimensPx(Context context) {
+        if (mTubeCardStyle && mHomeShelf != 0) {
+            int screenWidth = context.getResources().getDisplayMetrics().widthPixels;
+            int screenHeight = context.getResources().getDisplayMetrics().heightPixels;
+            if (screenWidth > screenHeight) {
+                int width = Math.round(screenWidth * (mHomeShelf == 1 ? 0.375f : 0.275f));
+                return new Pair<>(width, Math.round(width * 9f / 16f));
+            }
+        }
         return GridFragmentHelper.getCardDimensPx(context, R.dimen.card_width, R.dimen.card_height, MainUIData.instance(context).getVideoGridScale());
     }
 

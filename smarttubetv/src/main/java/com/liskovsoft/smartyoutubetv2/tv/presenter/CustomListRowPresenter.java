@@ -17,9 +17,18 @@ public class CustomListRowPresenter extends ListRowPresenter {
     public CustomListRowPresenter(Context context) {
         super(context != null && MainUIData.instance(context).isLiteMode()
                         ? FocusHighlight.ZOOM_FACTOR_NONE
-                        : (isTubeStyle(context) ? FocusHighlight.ZOOM_FACTOR_XSMALL : ViewUtil.FOCUS_ZOOM_FACTOR),
-                ViewUtil.FOCUS_DIMMER_ENABLED);
+                        : (isTubeStyle(context) ? FocusHighlight.ZOOM_FACTOR_NONE : ViewUtil.FOCUS_ZOOM_FACTOR),
+                !isTubeStyle(context) && ViewUtil.FOCUS_DIMMER_ENABLED);
         setSelectEffectEnabled(ViewUtil.ROW_SELECT_EFFECT_ENABLED);
+    }
+
+    @Override
+    protected void initializeRowViewHolder(androidx.leanback.widget.RowPresenter.ViewHolder holder) {
+        super.initializeRowViewHolder(holder);
+        if (isTubeStyle(holder.view.getContext())) {
+            ((ListRowPresenter.ViewHolder) holder).getGridView().setHorizontalSpacing(
+                    holder.view.getResources().getDimensionPixelSize(R.dimen.tube_home_card_spacing));
+        }
     }
 
     private static boolean isTubeStyle(Context context) {

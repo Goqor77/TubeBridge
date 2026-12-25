@@ -61,6 +61,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
     private DateTimeView mGlobalClock;
     private DateTimeView mGlobalDate;
     private SearchOrbView mSearchOrbView;
+    private TextView mTubeSearchField;
+    private boolean mTubeTopBar;
     private boolean mInitDone;
     private int mFlags = FULL_VIEW_VISIBLE;
     private int mIconWidth;
@@ -148,7 +150,9 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mBrandingVisibility = (flags & BRANDING_VIEW_VISIBLE) == BRANDING_VIEW_VISIBLE
                 ? View.VISIBLE : View.INVISIBLE;
 
-        if (mIsSearchOrbEnabled) {
+        if (mTubeTopBar) {
+            updateTubeSearchVisibility();
+        } else if (mIsSearchOrbEnabled) {
             mSearchOrbView.setVisibility(View.GONE);
         }
 
@@ -220,7 +224,79 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mGlobalDate.showTime(false);
         mGlobalDate.showDate(true);
 
+        installTubeTopBar();
         updateButtonsVisibility();
+    }
+
+    private void installTubeTopBar() {
+        android.util.TypedValue attr = new android.util.TypedValue();
+        mTubeTopBar = getContext().getTheme().resolveAttribute(R.attr.tubeCardStyle, attr, true) && attr.data != 0;
+        if (!mTubeTopBar || !(mSearchOrbView.getParent() instanceof android.widget.LinearLayout)) {
+            mTubeTopBar = false;
+            return;
+        }
+        android.widget.LinearLayout bar = (android.widget.LinearLayout) mSearchOrbView.getParent();
+        bar.removeView(mAccountView);
+        bar.addView(mAccountView, 0);
+        android.widget.LinearLayout.LayoutParams account = (android.widget.LinearLayout.LayoutParams) mAccountView.getLayoutParams();
+        account.setMarginStart(0);
+        mAccountView.setLayoutParams(account);
+        mTubeSearchField = new TextView(getContext());
+        mTubeSearchField.setId(R.id.tube_home_search);
+        mTubeSearchField.setText(R.string.title_search);
+        mTubeSearchField.setTextColor(Color.WHITE);
+        mTubeSearchField.setTextSize(18);
+        mTubeSearchField.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        mTubeSearchField.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+        mTubeSearchField.setPadding(dp(16), 0, dp(16), 0);
+        mTubeSearchField.setBackgroundResource(R.drawable.tube_home_search_pill);
+        mTubeSearchField.setFocusable(true);
+        mTubeSearchField.setClickable(true);
+        mTubeSearchField.setOnClickListener(v -> {
+            if (!GeneralData.instance(getContext()).isChildModeEnabled())
+                com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter.instance(getContext()).startSearch(null);
+        });
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                Math.round(getResources().getDisplayMetrics().widthPixels * 0.33f), dp(36));
+        lp.gravity = android.view.Gravity.CENTER_VERTICAL;
+        lp.setMarginStart(dp(8));
+        bar.addView(mTubeSearchField, 2, lp);
+        mSearchOrbView.setOrbIcon(ContextCompat.getDrawable(getContext(), R.drawable.tube_home_mic));
+        mSearchOrbView.setOrbColors(new Colors(0xff262626, 0xff444444, Color.WHITE));
+        mSearchOrbView.setOnOrbClickedListener(v -> {
+            if (!GeneralData.instance(getContext()).isChildModeEnabled())
+                com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter.instance(getContext()).startVoice();
+        });
+        boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        if (rtl) {
+            mAccountView.setNextFocusLeftId(R.id.title_orb);
+            mAccountView.setNextFocusRightId(View.NO_ID);
+            mSearchOrbView.setNextFocusRightId(R.id.account_orb);
+            mSearchOrbView.setNextFocusLeftId(R.id.tube_home_search);
+            mTubeSearchField.setNextFocusRightId(R.id.title_orb);
+            mTubeSearchField.setNextFocusLeftId(R.id.language_orb);
+            mLanguageView.setNextFocusRightId(R.id.tube_home_search);
+        } else {
+            mAccountView.setNextFocusRightId(R.id.title_orb);
+            mAccountView.setNextFocusLeftId(View.NO_ID);
+            mSearchOrbView.setNextFocusLeftId(R.id.account_orb);
+            mSearchOrbView.setNextFocusRightId(R.id.tube_home_search);
+            mTubeSearchField.setNextFocusLeftId(R.id.title_orb);
+            mTubeSearchField.setNextFocusRightId(R.id.language_orb);
+            mLanguageView.setNextFocusLeftId(R.id.tube_home_search);
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void updateTubeSearchVisibility() {
+        boolean enabled = !GeneralData.instance(getContext()).isChildModeEnabled()
+                && MainUIData.instance(getContext()).isTopButtonEnabled(MainUIData.TOP_BUTTON_SEARCH);
+        int visibility = enabled ? mSearchVisibility : View.GONE;
+        mSearchOrbView.setVisibility(visibility);
+        if (mTubeSearchField != null) mTubeSearchField.setVisibility(visibility);
     }
 
     private void updateButtonsVisibility() {
@@ -231,7 +307,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mIsLanguageViewEnabled = mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_CHANGE_LANGUAGE);
         mIsGlobalClockEnabled = GeneralData.instance(getContext()).isGlobalClockEnabled();
 
-        mSearchOrbView.setVisibility(mIsSearchOrbEnabled ? View.VISIBLE : View.GONE);
+        if (mTubeTopBar) updateTubeSearchVisibility();
+        else mSearchOrbView.setVisibility(mIsSearchOrbEnabled ? View.VISIBLE : View.GONE);
         mAccountView.setVisibility(mIsAccountViewEnabled ? View.VISIBLE : View.GONE);
         mLanguageView.setVisibility(mIsLanguageViewEnabled ? View.VISIBLE : View.GONE);
         mGlobalClock.setVisibility(mIsGlobalClockEnabled ? View.VISIBLE : View.GONE);

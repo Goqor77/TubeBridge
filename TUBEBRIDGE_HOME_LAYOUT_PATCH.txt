@@ -1,0 +1,8 @@
+TubeBridge 1.0.0 — Home Layout Patch
+
+Reference: user-supplied Android TV screenshot.
+Apply ONLY over the complete 1.0.0 source tree. This patch intentionally does not replace the APK workflow, Gradle version, signing keys or README.
+Changes: real Home shelf sizing, 37.5% screen width for first ordinary shelf and 27.5% for subsequent shelves, top search field, voice search, profile ordering, compact rail, focus outlines. Existing data providers, playback and D-pad handling retained. The search bar respects child mode and search visibility preferences.
+Select YouTube Dark in Settings > Interface and restart the app. First shelf sizing applies to home rows in Tube themes, Shorts are unchanged.
+Static checks only; Android compilation and TV layout not verified. No pixel-perfect claim.
+Because version and package ID are unchanged, install via a new build from the new commit; debug signing may differ. Back up settings before uninstalling any incompatible old build.
