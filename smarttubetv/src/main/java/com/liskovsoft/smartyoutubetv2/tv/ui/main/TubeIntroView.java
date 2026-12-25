@@ -18,7 +18,8 @@ import android.view.animation.LinearInterpolator;
 
 /** Lightweight, resolution-independent TubeBridge launch animation. No video or bitmaps. */
 public final class TubeIntroView extends View {
-    private static final long DURATION_MS = 1900L;
+    private static final long REVEAL_DURATION_MS = 2200L;
+    private static final long FINAL_HOLD_MS = 2500L;
     private static final String TITLE = "TubeBridge";
     private static final String CREDIT = "Developed by Hamato Yoshi";
     private static final int RED = 0xffff0033;
@@ -37,6 +38,7 @@ public final class TubeIntroView extends View {
             new int[]{0x00ff0033, 0xffff244b, 0x00ff0033}, null, Shader.TileMode.CLAMP);
     private final float lockupWidth;
     private ValueAnimator animator;
+    private Runnable pendingFinish;
     private float progress;
 
     public TubeIntroView(Context context) {
@@ -59,20 +61,33 @@ public final class TubeIntroView extends View {
         setProgress(0f);
         ValueAnimator next = ValueAnimator.ofFloat(0f, 1f);
         animator = next;
-        next.setDuration(DURATION_MS);
+        next.setDuration(REVEAL_DURATION_MS);
         next.setInterpolator(new LinearInterpolator());
         next.addUpdateListener(a -> setProgress((float) a.getAnimatedValue()));
         next.addListener(new AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(Animator animation) {
                 if (animator != next) return;
                 animator = null;
-                finish.run();
+                setProgress(1f);
+                // Keep the final title card still and readable, without rendering animation frames.
+                Runnable hold = new Runnable() {
+                    @Override public void run() {
+                        if (pendingFinish != this) return;
+                        pendingFinish = null;
+                        finish.run();
+                    }
+                };
+                pendingFinish = hold;
+                postDelayed(hold, FINAL_HOLD_MS);
             }
         });
         next.start();
     }
 
     public void stop() {
+        Runnable hold = pendingFinish;
+        pendingFinish = null;
+        if (hold != null) removeCallbacks(hold);
         ValueAnimator current = animator;
         animator = null;
         if (current != null) {

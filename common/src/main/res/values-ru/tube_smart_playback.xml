@@ -12,4 +12,11 @@
     <string name="tube_buffering">Начала буферизации: %1$d</string>
     <string name="tube_errors">Ошибки плеера: %1$d</string>
     <string name="tube_reconnected">Запросы перезагрузки после возврата сети: %1$d</string>
+    <string name="tube_buffer_time">Общее время завершённой буферизации: %1$.1f сек.</string>
+    <string name="tube_buffer_longest">Самая долгая завершённая буферизация: %1$.1f сек.</string>
+    <string name="tube_error_breakdown">Ошибки (источник / декодер / неожиданные / удалённые / память / прочие): %1$d / %2$d / %3$d / %4$d / %5$d / %6$d</string>
+    <string name="tube_device_stats">Состояние устройства</string>
+    <string name="tube_copy_report">Копировать диагностический отчёт</string>
+    <string name="tube_report_copied">Отчёт скопирован</string>
+    <string name="tube_report_copy_failed">Буфер обмена недоступен</string>
 </resources>

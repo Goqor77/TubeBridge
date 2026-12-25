@@ -52,6 +52,7 @@ android {
 }
 
 dependencies {
+    implementation 'com.google.zxing:core:3.4.1' // offline QR for TubeBridge Connect
     implementation fileTree(dir: 'libs', include: ['*.jar'])
 
     implementation 'androidx.appcompat:appcompat:' + appCompatXVersion

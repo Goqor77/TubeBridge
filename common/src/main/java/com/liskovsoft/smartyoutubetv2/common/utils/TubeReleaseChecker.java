@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Build;
 import android.os.Looper;
 import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
@@ -19,7 +20,7 @@ import java.lang.ref.WeakReference;
 import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Manual, read-only public-release check; never installs or executes downloaded code. */
+/** Public release check; downloading requires explicit confirmation. */
 public final class TubeReleaseChecker {
     public static final String RELEASES = "https://github.com/Goqor77/TubeBridge/releases";
     private static final String API = "https://api.github.com/repos/Goqor77/TubeBridge/releases/latest";
@@ -27,14 +28,28 @@ public final class TubeReleaseChecker {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private TubeReleaseChecker() {}
 
-    public static void check(Context context) {
+    public static void check(Context context) { check(context, false); }
+
+    public static void checkOnLaunch(Context context) {
+        if (context == null || !com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.enabled(context,
+                com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.AUTO_RELEASE_CHECK, false)) return;
+        android.content.SharedPreferences prefs = context.getSharedPreferences("tube_release_schedule", Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis(), last = prefs.getLong("last_attempt", 0);
+        if (now >= last && now - last < 86400000L) return;
+        prefs.edit().putLong("last_attempt", now).apply();
+        check(context, true);
+    }
+
+    private static void check(Context context, boolean quiet) {
         if (context == null || !RUNNING.compareAndSet(false, true)) return;
         Context app = context.getApplicationContext();
         WeakReference<Activity> activity = new WeakReference<>(context instanceof Activity ? (Activity) context : null);
         String current = AppInfoHelpers.getAppVersionName(context);
-        MessageHelpers.showMessage(context, R.string.tube_update_checking);
+        if (!quiet) MessageHelpers.showMessage(context, R.string.tube_update_checking);
         new Thread(() -> {
             String newer = null;
+            String chosenName = null, chosenTag = null;
+            long chosenSize = 0;
             int status = R.string.tube_update_failed;
             HttpsURLConnection conn = null;
             try {
@@ -66,17 +81,32 @@ public final class TubeReleaseChecker {
                     } else {
                         String version = tag.startsWith("v") ? tag.substring(1) : tag;
                         JSONArray assets = release.getJSONArray("assets");
-                        String name = "TubeBridge-" + version + "-universal.apk";
-                        boolean apk = false, checksum = false, signing = false;
+                        String preferredAbi = "universal";
+                        if (Build.VERSION.SDK_INT >= 21 && Build.SUPPORTED_ABIS.length > 0) {
+                            String abi = Build.SUPPORTED_ABIS[0];
+                            if ("arm64-v8a".equals(abi) || "armeabi-v7a".equals(abi)) preferredAbi = abi;
+                        }
+                        String preferred = TubeUpdatePolicy.assetName(version, preferredAbi);
+                        String universal = TubeUpdatePolicy.assetName(version, "universal");
+                        long preferredSize = 0, universalSize = 0;
+                        boolean checksum = false, signing = false;
                         for (int i = 0; i < assets.length(); i++) {
                             JSONObject asset = assets.getJSONObject(i);
-                            if (asset.optLong("size", 0) <= 0) continue;
-                            apk |= name.equals(asset.optString("name"));
-                            checksum |= "SHA256SUMS.txt".equals(asset.optString("name"));
-                            signing |= "SIGNING.txt".equals(asset.optString("name"));
+                            long size = asset.optLong("size", 0);
+                            if (size <= 0) continue;
+                            String name = asset.optString("name");
+                            if (size <= TubeUpdatePolicy.MAX_APK) {
+                                if (preferred.equals(name)) preferredSize = size;
+                                if (universal.equals(name)) universalSize = size;
+                            }
+                            checksum |= "SHA256SUMS.txt".equals(name) && size <= 65536;
+                            signing |= "SIGNING.txt".equals(name) && size <= 65536;
                         }
-                        if (apk && checksum && signing) newer = version;
-                        else status = R.string.tube_update_incomplete;
+                        if ((preferredSize > 0 || universalSize > 0) && checksum && signing) {
+                            newer = version; chosenTag = tag;
+                            chosenName = preferredSize > 0 ? preferred : universal;
+                            chosenSize = preferredSize > 0 ? preferredSize : universalSize;
+                        } else status = R.string.tube_update_incomplete;
                     }
                 }
             } catch (Exception ignored) {
@@ -86,16 +116,19 @@ public final class TubeReleaseChecker {
                 RUNNING.set(false);
             }
             final String version = newer;
+            final String tag = chosenTag, assetName = chosenName;
+            final long assetSize = chosenSize;
             final int message = status;
             MAIN.post(() -> {
                 Activity a = activity.get();
                 if (version == null) {
-                    MessageHelpers.showLongMessage(app, message);
-                } else if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                    if (!quiet) MessageHelpers.showLongMessage(app, message);
+                } else if (!quiet && a != null && !a.isFinishing() && !a.isDestroyed()) {
                     new AlertDialog.Builder(a)
                             .setTitle(app.getString(R.string.tube_update_available, version))
-                            .setMessage(R.string.tube_update_manual)
-                            .setPositiveButton(R.string.tube_update_open, (dialog, which) -> openReleases(a))
+                            .setMessage(app.getString(R.string.tube_update_download_detail, assetName))
+                            .setPositiveButton(R.string.tube_update_download, (dialog, which) -> TubeVerifiedUpdater.download(a, tag, version, assetName, assetSize))
+                            .setNeutralButton(R.string.tube_update_open, (dialog, which) -> openReleases(a))
                             .setNegativeButton(android.R.string.cancel, null).show();
                 } else {
                     MessageHelpers.showLongMessage(app, app.getString(R.string.tube_update_available, version) + "\n" + RELEASES);

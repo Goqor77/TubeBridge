@@ -44,6 +44,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     private static SplashPresenter sInstance;
     private static boolean sRunOnce;
     private boolean mRunPerInstance;
+    private boolean mIntroCachePrepared;
     private final List<IntentProcessor> mIntentChain = new ArrayList<>();
     private String mBridgePackageName;
     private final Runnable mRunAppInitTasks = this::runAppInitTasks;
@@ -88,6 +89,19 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         runPerViewTasks();
     }
 
+    /** Called after first animation frame; keep navigation/password flow in onViewInitialized. */
+    public void prepareDuringIntro() {
+        if (getView() == null || getContext() == null || mRunPerInstance || mIntroCachePrepared ||
+                com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(getContext())) return;
+        initGlobalPrefs();
+        initProxy();
+        if (GeneralData.instance(getContext()).getMasterPassword() != null ||
+                AccountsData.instance(getContext()).getAccountPassword() != null) return;
+        mIntroCachePrepared = true;
+        RxHelper.setupGlobalErrorHandler();
+        Utils.post(mWarmUpCacheTask);
+    }
+
     private void runOnceTasks() {
         if (!sRunOnce) {
             sRunOnce = true;
@@ -103,7 +117,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         if (!mRunPerInstance) {
             mRunPerInstance = true;
             initIntentChain();
-            Utils.post(mWarmUpCacheTask);
+            if (!mIntroCachePrepared) Utils.post(mWarmUpCacheTask);
             Utils.postDelayed(mRunAppInitTasks, APP_INIT_DELAY_MS);
         }
     }

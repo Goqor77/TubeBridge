@@ -90,6 +90,17 @@ public class MainApplication extends MultiDexApplication implements Configuratio
         ExoMediaSourceFactory.installSabrLiveHead();
     }
 
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.onTrim(level);
+        // Glide receives its own ComponentCallbacks2; do not trim twice.
+    }
+
+    @Override public void onLowMemory() {
+        super.onLowMemory();
+        com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.onLowMemory();
+    }
+
     /**
      * Lazy WorkManager init (auto-init is removed in the manifest).<br/>
      * Fix: 'IllegalStateException: Cannot initialize WorkManager in direct boot mode' thrown at process start on some Android 9 devices.

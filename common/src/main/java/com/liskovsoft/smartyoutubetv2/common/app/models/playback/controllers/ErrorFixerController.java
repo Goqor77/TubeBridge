@@ -8,6 +8,7 @@ import android.os.SystemClock;
 import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
 import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackDiagnostics;
 import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackPolicy;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubePerformancePolicy;
 
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.PoTokenError;
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrBackoffError;
@@ -39,8 +40,14 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private VideoLoaderController mVideoLoaderController;
     private String mSabrErrorFixVideoId;
     private int mSabrErrorFixAttempts;
+    private final TubePerformancePolicy.RetryBudget mTubeRetryBudget = new TubePerformancePolicy.RetryBudget();
+    private String mTubeIncidentVideo;
+    private int mTubeQualityChanges;
+    private long mTubeLastQualityChange = -60000;
     private String mTubeOfflineVideo;
     private long mTubeOfflineStart;
+    private int mTubeNetworkMisses;
+    private int mTubeOnlineSamples;
     private final Runnable mTubeReconnect = this::pollTubeReconnect;
 
     // Return false on unknown status (no permission or missing service), preserving upstream recovery.
@@ -64,8 +71,10 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         if (mTubeOfflineVideo == null) {
             mTubeOfflineVideo = video.videoId;
             mTubeOfflineStart = SystemClock.elapsedRealtime();
+            mTubeNetworkMisses = 0;
+            mTubeOnlineSamples = 0;
             Utils.removeCallbacks(mTubeReconnect);
-            Utils.postDelayed(mTubeReconnect, TubePlaybackPolicy.RETRY_POLL_MS);
+            Utils.postDelayed(mTubeReconnect, 1000);
         }
         return true;
     }
@@ -87,12 +96,60 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             return;
         }
         if (isKnownDisconnected()) {
-            Utils.postDelayed(mTubeReconnect, TubePlaybackPolicy.RETRY_POLL_MS);
+            mTubeOnlineSamples = 0;
+            Utils.postDelayed(mTubeReconnect, com.liskovsoft.smartyoutubetv2.common.utils.TubeRuntimePolicy.networkDelay(++mTubeNetworkMisses));
+            return;
+        }
+        if (!com.liskovsoft.smartyoutubetv2.common.utils.TubeRuntimePolicy.stableNetwork(++mTubeOnlineSamples)) {
+            Utils.postDelayed(mTubeReconnect, 1500);
             return;
         }
         cancelTubeReconnect();
+        if (!allowTubeRetry()) return;
         TubePlaybackDiagnostics.reconnect();
         mVideoLoaderController.reloadVideo();
+    }
+
+    private boolean allowTubeRetry() {
+        if (isEmbedPlayer() || !TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.RETRY_LIMIT, true)) return true;
+        if (mTubeRetryBudget.take(SystemClock.elapsedRealtime())) return true;
+        TubePlaybackDiagnostics.retryLimit();
+        if (mVideoLoaderController != null) mVideoLoaderController.cancelTubeRecovery();
+        if (getPlayer() != null) getPlayer().setPlayWhenReady(false);
+        MessageHelpers.showLongMessage(getContext(), R.string.tube_retry_limit_reached);
+        return false;
+    }
+
+    // Opt-in temporary downshift after prolonged buffering; no persisted format changes.
+    private boolean tryTubeDownshift() {
+        Video video = getVideo();
+        if (video == null || video.isLive || video.isLiveEnd || isEmbedPlayer() || getPlayer() == null ||
+                !getPlayer().isEngineInitialized() || mTubeQualityChanges >= 2 ||
+                !TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.QUALITY_FALLBACK, false)) return false;
+        long now = SystemClock.elapsedRealtime();
+        if (now - mTubeLastQualityChange < 60000) return false;
+        FormatItem current = getPlayer().getVideoFormat();
+        List<FormatItem> formats = getPlayer().getVideoFormats();
+        if (current == null || formats == null) return false;
+        FormatItem best = null;
+        long score = 0;
+        for (FormatItem item : formats) {
+            if (item == null || item.getTrack() == null || item.getTrack().format == null ||
+                    !TubePerformancePolicy.lower(item.getWidth(), item.getHeight(), item.getFrameRate(),
+                            current.getWidth(), current.getHeight(), current.getFrameRate())) continue;
+            // Keep the current codec for bandwidth downshift; decoder fallback remains upstream.
+            if (current.getTrack() == null || current.getTrack().format == null ||
+                    !java.util.Objects.equals(current.getTrack().format.sampleMimeType, item.getTrack().format.sampleMimeType)) continue;
+            long value = TubePerformancePolicy.qualityScore(item.getWidth(), item.getHeight(), item.getFrameRate());
+            if (value > score) { best = item; score = value; }
+        }
+        if (best == null) return false;
+        mTubeQualityChanges++;
+        mTubeLastQualityChange = now;
+        getPlayerData().setTempVideoFormat(best);
+        getPlayer().setFormat(best);
+        TubePlaybackDiagnostics.qualityDownshift();
+        return true;
     }
 
     @Override
@@ -139,7 +196,10 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             // SABR may never deliver the tail of the last segment, so the engine never reaches STATE_ENDED.
             // Reloading here restarts the video from 0 (position near the end is treated as 'watched').
             getMainController().onPlayEnd();
-        } else if (isOfflineVideo() && isSubtitlesEnabled()) {
+            return;
+        }
+        if (!allowTubeRetry()) return;
+        if (isOfflineVideo() && isSubtitlesEnabled()) {
             // Long loading subtitles cause hangs
             disableSubtitles();
             mVideoLoaderController.reloadVideo();
@@ -174,6 +234,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             //lowerVideoQuality();
             //mVideoLoaderController.restartEngine();
 
+            if (tryTubeDownshift()) return;
             YouTubeServiceManager.instance().invalidateFormatCache();
             mVideoLoaderController.reloadVideo();
         }
@@ -181,6 +242,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onBuffering() {
+        mTubeRetryBudget.interrupted(SystemClock.elapsedRealtime());
         mBufferingDetector.onStartBuffering();
     }
 
@@ -197,22 +259,33 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         cancelTubeReconnect();
         mBufferingDetector.onStopBuffering();
         mSabrErrorFixAttempts = 0;
+        mTubeRetryBudget.playing(SystemClock.elapsedRealtime());
     }
 
     @Override
     public void onPause() {
+        mTubeRetryBudget.interrupted(SystemClock.elapsedRealtime());
         cancelTubeReconnect();
         mBufferingDetector.onStopBuffering();
     }
 
     @Override
     public void onNewVideo(Video item) {
+        String id = item == null ? null : item.videoId;
+        if (!java.util.Objects.equals(id, mTubeIncidentVideo)) {
+            mTubeIncidentVideo = id;
+            mTubeRetryBudget.reset();
+            mTubeQualityChanges = 0;
+            mTubeLastQualityChange = -60000;
+        }
         cancelTubeReconnect();
         mBufferingDetector.start();
     }
 
     @Override
     public void onFinish() {
+        mTubeIncidentVideo = null;
+        mTubeRetryBudget.reset();
         cancelTubeReconnect();
         mBufferingDetector.reset();
     }
@@ -241,6 +314,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             error = error.getCause();
         }
 
+        if (!allowTubeRetry()) return;
         if (applySabrErrorAction(error)) {
             return;
         }

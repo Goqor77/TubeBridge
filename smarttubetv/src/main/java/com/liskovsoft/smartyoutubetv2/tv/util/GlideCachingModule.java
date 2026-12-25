@@ -37,6 +37,12 @@ public class GlideCachingModule extends AppGlideModule {
         } catch (RuntimeException ignored) {
             // Storage unavailable: preserve the original size.
         }
+        if (com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(context)) {
+            com.bumptech.glide.load.engine.cache.MemorySizeCalculator sizes =
+                    new com.bumptech.glide.load.engine.cache.MemorySizeCalculator.Builder(context)
+                            .setMemoryCacheScreens(1f).setBitmapPoolScreens(1f).build();
+            builder.setMemorySizeCalculator(sizes);
+        }
         builder.setDiskCache(new InternalCacheDiskCacheFactory(context, cacheSize));
     }
 }

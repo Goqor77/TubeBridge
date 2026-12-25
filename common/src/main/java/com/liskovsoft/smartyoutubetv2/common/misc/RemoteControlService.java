@@ -3,6 +3,12 @@ package com.liskovsoft.smartyoutubetv2.common.misc;
 import android.app.Notification;
 import android.app.Service;
 import android.content.Context;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.Intent;
 import android.os.IBinder;
 
@@ -22,6 +28,38 @@ public class RemoteControlService extends Service {
     private static final String TAG = RemoteControlService.class.getSimpleName();
     private static final int NOTIFICATION_ID = RemoteControlService.class.hashCode();
 
+    private final Handler mNetworkHandler = new Handler(Looper.getMainLooper());
+    private String mNetworkIdentity;
+    private boolean mReceiverRegistered;
+    private final Runnable mNetworkChanged = () -> {
+        String identity = networkIdentity();
+        if (identity.equals(mNetworkIdentity)) return;
+        mNetworkIdentity = identity;
+        DialServer.startStop(false, null);
+        if (!identity.isEmpty()) updateDialServer();
+    };
+    private final BroadcastReceiver mNetworkReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            mNetworkHandler.removeCallbacks(mNetworkChanged);
+            mNetworkHandler.postDelayed(mNetworkChanged, 2000);
+        }
+    };
+    @SuppressWarnings("deprecation")
+    private String networkIdentity() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+            if (cm == null) return "unknown";
+            NetworkInfo n = cm.getActiveNetworkInfo();
+            if (n == null || !n.isConnected()) return "";
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                android.net.Network network = cm.getActiveNetwork();
+                android.net.LinkProperties lp = network == null ? null : cm.getLinkProperties(network);
+                return n.getType() + ":" + network + ":" + (lp == null ? "" : lp.getLinkAddresses().toString());
+            }
+            return String.valueOf(n.getType());
+        } catch (RuntimeException ignored) { return "unknown"; }
+    }
+
     @Nullable
     @Override
     public IBinder onBind(Intent intent) {
@@ -33,6 +71,11 @@ public class RemoteControlService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        mNetworkIdentity = networkIdentity();
+        try {
+            registerReceiver(mNetworkReceiver, new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
+            mReceiverRegistered = true;
+        } catch (RuntimeException ignored) {}
 
         // https://stackoverflow.com/questions/46445265/android-8-0-java-lang-illegalstateexception-not-allowed-to-start-service-inten
         // NOTE: it's impossible to hide notification on Android 9 and above
@@ -59,6 +102,8 @@ public class RemoteControlService extends Service {
 
     @Override
     public void onDestroy() {
+        mNetworkHandler.removeCallbacks(mNetworkChanged);
+        if (mReceiverRegistered) unregisterReceiver(mNetworkReceiver);
         DialServer.startStop(false, null);
         super.onDestroy();
     }

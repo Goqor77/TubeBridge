@@ -60,6 +60,14 @@ public class RemoteControlSettingsPresenter extends BasePresenter<Void> {
         appendDialSwitch(settingsPresenter);
         appendAddDeviceButton(settingsPresenter);
         appendRemoveAllDevicesButton(settingsPresenter);
+        settingsPresenter.appendSingleButton(UiOptionItem.from("TubeBridge Connect — QR / web remote", option -> {
+            if (getContext() instanceof android.app.Activity)
+                com.liskovsoft.smartyoutubetv2.common.utils.TubeLanRemote.show((android.app.Activity)getContext());
+        }));
+        settingsPresenter.appendSingleButton(UiOptionItem.from("TubeBridge Connect — disconnect", option -> {
+            com.liskovsoft.smartyoutubetv2.common.utils.TubeLanRemote.stop();
+            MessageHelpers.showMessage(getContext(), R.string.msg_done);
+        }));
         appendMiscCategory(settingsPresenter);
 
         settingsPresenter.showDialog(getContext().getString(R.string.settings_remote_control), this::unhold);

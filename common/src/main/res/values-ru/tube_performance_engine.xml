@@ -1,0 +1,13 @@
+<resources>
+    <string name="tube_adaptive_buffer">Адаптивный буфер памяти (обычный режим буфера)</string>
+    <string name="tube_quality_fallback">Временно снижать качество при долгой буферизации</string>
+    <string name="tube_retry_limit">Ограничить повторные попытки восстановления</string>
+    <string name="tube_retry_limit_reached">Воспроизведение приостановлено: повторные попытки не помогли. Откройте видео заново.</string>
+    <string name="tube_sleep_fade">Плавное затухание звука по таймеру сна (5 секунд)</string>
+    <string name="tube_private_history">Инкогнито: не сохранять локальный прогресс</string>
+    <string name="tube_quality_count">Временных снижений качества: %1$d</string>
+    <string name="tube_retry_count">Срабатываний ограничения восстановления: %1$d</string>
+    <string name="tube_auto_release_check">Проверять обновления GitHub при запуске (раз в сутки)</string>
+    <string name="tube_prefer_drc">Предпочитать дорожку с компрессией DRC (если есть)</string>
+    <string name="tube_prefer_voice">Предпочитать дорожку усиления речи (если есть)</string>
+</resources>

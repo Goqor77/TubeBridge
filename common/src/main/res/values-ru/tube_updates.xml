@@ -7,4 +7,11 @@
     <string name="tube_update_available">Доступен TubeBridge %1$s</string>
     <string name="tube_update_manual">Скачайте APK с официальной страницы релиза и проверьте контрольную сумму. При установке поверх текущей версии Android проверит сертификат подписи.</string>
     <string name="tube_update_open">Открыть релизы TubeBridge</string>
+    <string name="tube_update_download_detail">Скачать %1$s и проверить контрольную сумму, пакет, версию и сертификат перед установкой?</string>
+    <string name="tube_update_download">Скачать и проверить</string>
+    <string name="tube_update_downloading">Скачиваем и проверяем TubeBridge…</string>
+    <string name="tube_update_verified">Обновление проверено</string>
+    <string name="tube_update_verified_detail">Проверки APK пройдены. Android запросит подтверждение установки.</string>
+    <string name="tube_update_verification_failed">Не удалось скачать, проверить или открыть обновление. Автоматической установки нет.</string>
+    <string name="tube_update_permission">Разрешите установку из TubeBridge и снова проверьте обновления.</string>
 </resources>

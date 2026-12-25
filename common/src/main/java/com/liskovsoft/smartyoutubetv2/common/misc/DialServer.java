@@ -90,7 +90,7 @@ public class DialServer {
         if (wifiManager != null) {
             mMulticastLock = wifiManager.createMulticastLock(TAG);
             mMulticastLock.setReferenceCounted(false);
-            mMulticastLock.acquire();
+            try { mMulticastLock.acquire(); } catch (RuntimeException ignored) {}
         }
 
         Thread httpThread = new Thread(this::runHttp, "DialHttp");
@@ -102,7 +102,7 @@ public class DialServer {
         ssdpThread.start();
     }
 
-    private void stop() {
+    private synchronized void stop() {
         mRunning = false;
         closeQuietly(mSsdpSocket);
         if (mHttpSocket != null) {
@@ -120,10 +120,13 @@ public class DialServer {
 
     private void runSsdp() {
         try {
-            mSsdpSocket = new MulticastSocket(null);
-            mSsdpSocket.setReuseAddress(true);
-            mSsdpSocket.bind(new InetSocketAddress(SSDP_PORT));
-            mSsdpSocket.joinGroup(InetAddress.getByName(SSDP_ADDRESS));
+            synchronized (this) {
+                if (!mRunning) return;
+                mSsdpSocket = new MulticastSocket(null);
+                mSsdpSocket.setReuseAddress(true);
+                mSsdpSocket.bind(new InetSocketAddress(SSDP_PORT));
+                mSsdpSocket.joinGroup(InetAddress.getByName(SSDP_ADDRESS));
+            }
             Log.d(TAG, "SSDP listening");
 
             byte[] buffer = new byte[2048];
@@ -175,9 +178,12 @@ public class DialServer {
 
     private void runHttp() {
         try {
-            mHttpSocket = new ServerSocket();
-            mHttpSocket.setReuseAddress(true);
-            mHttpSocket.bind(new InetSocketAddress(HTTP_PORT));
+            synchronized (this) {
+                if (!mRunning) return;
+                mHttpSocket = new ServerSocket();
+                mHttpSocket.setReuseAddress(true);
+                mHttpSocket.bind(new InetSocketAddress(HTTP_PORT));
+            }
             Log.d(TAG, "HTTP listening on %s", HTTP_PORT);
             while (mRunning) {
                 Socket client = mHttpSocket.accept();
@@ -189,6 +195,8 @@ public class DialServer {
             if (mRunning) {
                 Log.e(TAG, "HTTP error: %s", e.getMessage());
             }
+        } finally {
+            if (mHttpSocket != null) try { mHttpSocket.close(); } catch (IOException ignored) {}
         }
     }
 

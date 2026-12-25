@@ -8,6 +8,14 @@ public final class TubePlaybackOptions {
     public static final String ACCELERATED_SEEK = "accelerated_seek";
     public static final String SKIP_SILENCE = "skip_silence";
     public static final String RECONNECT = "network_reconnect";
+    public static final String ADAPTIVE_BUFFER = "adaptive_buffer";
+    public static final String QUALITY_FALLBACK = "quality_fallback";
+    public static final String RETRY_LIMIT = "retry_limit";
+    public static final String PREFER_DRC = "prefer_drc";
+    public static final String PREFER_VOICE = "prefer_voice";
+    public static final String SLEEP_FADE = "sleep_fade";
+    public static final String PRIVATE_HISTORY = "private_history";
+    public static final String AUTO_RELEASE_CHECK = "auto_release_check";
     private TubePlaybackOptions() {}
 
     public static boolean enabled(Context context, String option, boolean defaultValue) {

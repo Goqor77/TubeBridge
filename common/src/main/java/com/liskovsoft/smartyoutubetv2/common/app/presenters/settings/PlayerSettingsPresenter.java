@@ -2,6 +2,8 @@ package com.liskovsoft.smartyoutubetv2.common.app.presenters.settings;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.ClipboardManager;
+import android.content.ClipData;
 import android.util.Pair;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
@@ -23,6 +25,7 @@ import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
 import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
 import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackDiagnostics;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubeDeviceDiagnostics;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -89,6 +92,13 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         addTubeOption(options, R.string.tube_hold_seek, TubePlaybackOptions.ACCELERATED_SEEK, true);
         addTubeOption(options, R.string.tube_silence, TubePlaybackOptions.SKIP_SILENCE, false);
         addTubeOption(options, R.string.tube_reconnect, TubePlaybackOptions.RECONNECT, true);
+        addTubeOption(options, R.string.tube_adaptive_buffer, TubePlaybackOptions.ADAPTIVE_BUFFER, true);
+        addTubeOption(options, R.string.tube_quality_fallback, TubePlaybackOptions.QUALITY_FALLBACK, false);
+        addTubeOption(options, R.string.tube_retry_limit, TubePlaybackOptions.RETRY_LIMIT, true);
+        addTubeOption(options, R.string.tube_prefer_drc, TubePlaybackOptions.PREFER_DRC, false);
+        addTubeOption(options, R.string.tube_prefer_voice, TubePlaybackOptions.PREFER_VOICE, false);
+        addTubeOption(options, R.string.tube_sleep_fade, TubePlaybackOptions.SLEEP_FADE, false);
+        addTubeOption(options, R.string.tube_private_history, TubePlaybackOptions.PRIVATE_HISTORY, true);
         presenter.appendCheckedCategory(getContext().getString(R.string.tube_playback_behavior), options);
         presenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.tube_diagnostics), option -> {
             AppDialogPresenter dialog = AppDialogPresenter.instance(getContext());
@@ -98,7 +108,40 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
             stats.add(UiOptionItem.from(getContext().getString(R.string.tube_buffering, TubePlaybackDiagnostics.bufferingCount())));
             stats.add(UiOptionItem.from(getContext().getString(R.string.tube_errors, TubePlaybackDiagnostics.errors())));
             stats.add(UiOptionItem.from(getContext().getString(R.string.tube_reconnected, TubePlaybackDiagnostics.reconnects())));
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_buffer_time, TubePlaybackDiagnostics.bufferMillis() / 1000.0)));
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_buffer_longest, TubePlaybackDiagnostics.longestBufferMillis() / 1000.0)));
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_error_breakdown,
+                    TubePlaybackDiagnostics.errorsOfType(0), TubePlaybackDiagnostics.errorsOfType(1),
+                    TubePlaybackDiagnostics.errorsOfType(2), TubePlaybackDiagnostics.errorsOfType(3),
+                    TubePlaybackDiagnostics.errorsOfType(4), TubePlaybackDiagnostics.errorsOfType(-1))));
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_quality_count, TubePlaybackDiagnostics.qualityDownshifts())));
+            stats.add(UiOptionItem.from(getContext().getString(R.string.tube_retry_count, TubePlaybackDiagnostics.retryLimits())));
             dialog.appendStringsCategory(getContext().getString(R.string.tube_session_stats), stats);
+            List<String> device = TubeDeviceDiagnostics.snapshot(getContext());
+            List<OptionItem> deviceItems = new ArrayList<>();
+            for (String line : device) deviceItems.add(UiOptionItem.from(line));
+            dialog.appendStringsCategory(getContext().getString(R.string.tube_device_stats), deviceItems);
+            StringBuilder report = new StringBuilder("TubeBridge / Hamato Yoshi\n");
+            for (String line : device) report.append(line).append('\n');
+            report.append("Decoder: ").append(TubePlaybackDiagnostics.decoder()).append('\n')
+                    .append("Dropped frames: ").append(TubePlaybackDiagnostics.dropped()).append('\n')
+                    .append("Buffer starts / completed ms / max ms: ").append(TubePlaybackDiagnostics.bufferingCount()).append(" / ")
+                    .append(TubePlaybackDiagnostics.bufferMillis()).append(" / ").append(TubePlaybackDiagnostics.longestBufferMillis()).append('\n')
+                    .append("Errors: ").append(TubePlaybackDiagnostics.errors()).append('\n')
+                    .append("Reconnect requests: ").append(TubePlaybackDiagnostics.reconnects()).append('\n');
+            report.append("Quality downshifts: ").append(TubePlaybackDiagnostics.qualityDownshifts()).append('\n');
+            report.append("Retry limits: ").append(TubePlaybackDiagnostics.retryLimits()).append('\n');
+            for (int type = 0; type < 6; type++) report.append("Error type ").append(type).append(": ").append(TubePlaybackDiagnostics.errorsOfType(type)).append('\n');
+            dialog.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.tube_copy_report), item -> {
+                try {
+                    ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard == null) throw new IllegalStateException();
+                    clipboard.setPrimaryClip(ClipData.newPlainText("TubeBridge diagnostics", report.toString()));
+                    MessageHelpers.showMessage(getContext(), R.string.tube_report_copied);
+                } catch (RuntimeException e) {
+                    MessageHelpers.showMessage(getContext(), R.string.tube_report_copy_failed);
+                }
+            }));
             dialog.showDialog(getContext().getString(R.string.tube_diagnostics));
         }));
     }

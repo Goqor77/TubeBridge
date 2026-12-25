@@ -1,6 +1,10 @@
 package com.liskovsoft.smartyoutubetv2.common.exoplayer.other;
 
 import android.content.Context;
+import android.app.ActivityManager;
+import android.os.Process;
+import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubePerformancePolicy;
 import android.os.Build;
 import android.os.Handler;
 import androidx.annotation.Nullable;
@@ -30,6 +34,7 @@ import java.util.UUID;
 
 public class ExoPlayerInitializer {
     private final int mMaxBufferBytes;
+    private final Context mContext;
     private final PlayerData mPlayerData;
     private final MainUIData mMainUIData;
     private final PlayerTweaksData mPlayerTweaksData;
@@ -39,6 +44,7 @@ public class ExoPlayerInitializer {
     private static AudioAttributes sAudioAttributes;
 
     public ExoPlayerInitializer(Context context) {
+        mContext = context.getApplicationContext();
         mPlayerData = PlayerData.instance(context);
         mMainUIData = MainUIData.instance(context);
         mPlayerTweaksData = PlayerTweaksData.instance(context);
@@ -147,6 +153,21 @@ public class ExoPlayerInitializer {
                 break;
         }
 
+        // Keep explicit low/high/highest choices; adapt the normal buffer only.
+        if (bufferType == PlayerData.BUFFER_MEDIUM && TubePlaybackOptions.enabled(mContext, TubePlaybackOptions.ADAPTIVE_BUFFER, true)) {
+            try {
+                ActivityManager am = (ActivityManager) mContext.getSystemService(Context.ACTIVITY_SERVICE);
+                if (am != null) {
+                    ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+                    am.getMemoryInfo(info);
+                    boolean constrained = mMainUIData.isLiteMode() || com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(mContext) || TubePerformancePolicy.constrained(
+                            info.lowMemory || (Build.VERSION.SDK_INT >= 19 && am.isLowRamDevice()), info.totalMem,
+                            info.availMem, Build.VERSION.SDK_INT >= 23 && !Process.is64Bit());
+                    minBufferMs = maxBufferMs = TubePerformancePolicy.bufferMillis(constrained);
+                    baseBuilder.setTargetBufferBytes(TubePerformancePolicy.bufferBytes(info.totalMem, info.availMem, constrained));
+                }
+            } catch (RuntimeException ignored) { /* retain standard buffer */ }
+        }
         baseBuilder
                 .setBufferDurationsMs(minBufferMs, maxBufferMs, bufferForPlaybackMs, bufferForPlaybackAfterRebufferMs);
 

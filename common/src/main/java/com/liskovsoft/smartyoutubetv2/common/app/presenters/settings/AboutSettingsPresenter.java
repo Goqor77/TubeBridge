@@ -48,6 +48,11 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
         appendUpdateCheckButton(settingsPresenter);
 
         if ("app.tubebridge.tv".equals(getContext().getPackageName())) {
+            settingsPresenter.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.tube_auto_release_check),
+                    option -> com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.set(getContext(),
+                            com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.AUTO_RELEASE_CHECK, option.isSelected()),
+                    com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.enabled(getContext(),
+                            com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.AUTO_RELEASE_CHECK, false)));
             settingsPresenter.appendSingleButton(UiOptionItem.from(
                     getContext().getString(R.string.tube_update_open),
                     option -> TubeReleaseChecker.openReleases(getContext())));

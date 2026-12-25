@@ -65,7 +65,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     private PlayerView mPlayerView;
     private VolumeBooster mVolumeBooster;
     private boolean mIsEnded;
-    private boolean mWasBuffering;
+    private final TubePlaybackDiagnostics.BufferTracker mTubeBufferTracker = new TubePlaybackDiagnostics.BufferTracker();
     private final AnalyticsListener mTubeAnalytics = new AnalyticsListener() {
         @Override
         public void onDroppedVideoFrames(EventTime eventTime, int droppedFrames, long elapsedMs) {
@@ -319,7 +319,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         mPlayer = player;
         player.addListener(this);
         player.addAnalyticsListener(mTubeAnalytics);
-        mWasBuffering = false;
+        mTubeBufferTracker.update(false, android.os.SystemClock.elapsedRealtime());
     }
 
     //@Override
@@ -438,7 +438,8 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
 
     @Override
     public void onPlayerError(ExoPlaybackException error) {
-        TubePlaybackDiagnostics.error();
+        TubePlaybackDiagnostics.error(error.type);
+        mTubeBufferTracker.update(false, android.os.SystemClock.elapsedRealtime());
         Log.e(TAG, "onPlayerError: " + error);
 
         // NOTE: Player is released at this point. So, there is no sense to restore the playback here.
@@ -458,8 +459,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         boolean isPausePressed = Player.STATE_READY == playbackState && !playWhenReady;
         boolean isPlaybackEnded = Player.STATE_ENDED == playbackState && playWhenReady;
         boolean isBuffering = Player.STATE_BUFFERING == playbackState && playWhenReady;
-        if (isBuffering && !mWasBuffering) TubePlaybackDiagnostics.buffering();
-        mWasBuffering = isBuffering;
+        mTubeBufferTracker.update(isBuffering, android.os.SystemClock.elapsedRealtime());
 
         // Fix chapters (seek and play) after playback ends
         if (isPlaybackEnded && mIsEnded) {
@@ -633,6 +633,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     }
 
     private void releasePlayer() {
+        mTubeBufferTracker.update(false, android.os.SystemClock.elapsedRealtime());
         mSabrManifest = null;
 
         if (mPlayer == null) {

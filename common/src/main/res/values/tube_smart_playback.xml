@@ -12,4 +12,11 @@
     <string name="tube_buffering">Buffering starts: %1$d</string>
     <string name="tube_errors">Player errors: %1$d</string>
     <string name="tube_reconnected">Reconnect reload requests: %1$d</string>
+    <string name="tube_buffer_time">Completed buffering total: %1$.1f s</string>
+    <string name="tube_buffer_longest">Longest completed buffering: %1$.1f s</string>
+    <string name="tube_error_breakdown">Errors (source / renderer / unexpected / remote / memory / other): %1$d / %2$d / %3$d / %4$d / %5$d / %6$d</string>
+    <string name="tube_device_stats">Device snapshot</string>
+    <string name="tube_copy_report">Copy diagnostic report</string>
+    <string name="tube_report_copied">Diagnostic report copied</string>
+    <string name="tube_report_copy_failed">Clipboard unavailable</string>
 </resources>

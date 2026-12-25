@@ -395,6 +395,10 @@ public class VideoLoaderController extends BasePlayerController {
         Utils.removeCallbacks(mReloadVideo, mLoadNext, mRestartEngine, mMetadataSync);
     }
 
+    public void cancelTubeRecovery() {
+        Utils.removeCallbacks(mReloadVideo, mRestartEngine);
+    }
+
     public void restartEngine() {
         restartEngine(1_000);
     }

@@ -21,6 +21,8 @@ import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import android.os.SystemClock;
 import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
 import com.liskovsoft.smartyoutubetv2.common.utils.TubePlaybackPolicy;
+import com.liskovsoft.smartyoutubetv2.common.utils.TubePerformancePolicy;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerManager;
 
 import javax.annotation.Nullable;
 
@@ -45,6 +47,66 @@ public class VideoStateController extends BasePlayerController {
     private Boolean mRestoreLiveEdge;
     private long mSleepTimerStartMs;
     private boolean mSleepTimerFired;
+    private String mTubeAudioAttemptVideo;
+
+    // Use provider-supplied audio variants only; never synthesize compression or change language.
+    private void applyTubeAudioPreference() {
+        Video video = getVideo();
+        if (video == null || video.videoId == null || video.videoId.equals(mTubeAudioAttemptVideo) || isEmbedPlayer() || getPlayer() == null) return;
+        boolean voice = TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.PREFER_VOICE, false);
+        boolean drc = TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.PREFER_DRC, false);
+        if (!voice && !drc) return;
+        FormatItem selected = getPlayer().getAudioFormat();
+        if (selected == null || selected.getTrack() == null || selected.getTrack().format == null) return;
+        java.util.List<FormatItem> candidates = getPlayer().getAudioFormats();
+        if (candidates == null || candidates.isEmpty()) return;
+        mTubeAudioAttemptVideo = video.videoId;
+        com.google.android.exoplayer2.Format current = selected.getTrack().format;
+        FormatItem best = selected;
+        int bestScore = (voice && current.isVb ? 2 : 0) + (drc && current.isDrc ? 1 : 0);
+        for (FormatItem item : candidates) {
+            if (item == null || item.getTrack() == null || item.getTrack().format == null) continue;
+            com.google.android.exoplayer2.Format f = item.getTrack().format;
+            if (!java.util.Objects.equals(current.language, f.language) || !java.util.Objects.equals(current.sampleMimeType, f.sampleMimeType) ||
+                    current.channelCount != f.channelCount) continue;
+            int score = (voice && f.isVb ? 2 : 0) + (drc && f.isDrc ? 1 : 0);
+            if (score > bestScore) { best = item; bestScore = score; }
+        }
+        if (best != selected) getPlayer().setFormat(best);
+    }
+    private PlayerManager mTubeFadePlayer;
+    private float mTubeFadeOriginal;
+    private float mTubeFadeLast;
+    private int mTubeFadeStep;
+    private final Runnable mTubeFade = this::advanceTubeFade;
+
+    private void cancelTubeFade() {
+        Utils.removeCallbacks(mTubeFade);
+        PlayerManager player = mTubeFadePlayer;
+        mTubeFadePlayer = null;
+        if (player != null && player == getPlayer() && player.isEngineInitialized() &&
+                Math.abs(player.getVolume() - mTubeFadeLast) < 0.01f) player.setVolume(mTubeFadeOriginal);
+    }
+
+    private void advanceTubeFade() {
+        PlayerManager player = mTubeFadePlayer;
+        if (player == null) return;
+        if (player != getPlayer() || !player.isEngineInitialized() || !player.getPlayWhenReady() ||
+                Math.abs(player.getVolume() - mTubeFadeLast) >= 0.01f) { cancelTubeFade(); return; }
+        mTubeFadeLast = TubePerformancePolicy.fade(mTubeFadeOriginal, ++mTubeFadeStep, 10);
+        player.setVolume(mTubeFadeLast);
+        if (mTubeFadeStep < 10) Utils.postDelayed(mTubeFade, 500);
+        else {
+            mTubeFadePlayer = null;
+            player.setPlayWhenReady(false);
+            player.setVolume(mTubeFadeOriginal);
+            Helpers.enableScreensaver(getActivity());
+        }
+    }
+
+    private boolean tubePrivateHistory() {
+        return mIncognito && TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.PRIVATE_HISTORY, true);
+    }
     private String mCheckpointVideoId;
     private final Runnable mTubeCheckpoint = this::runTubeCheckpoint;
 
@@ -101,6 +163,7 @@ public class VideoStateController extends BasePlayerController {
             return;
         }
 
+        cancelTubeFade();
         stopTubeCheckpoint();
 
         // Ensure that we aren't running on presenter init stage
@@ -123,6 +186,7 @@ public class VideoStateController extends BasePlayerController {
 
         getPlayerData().setTempVideoFormat(null);
 
+        if (!java.util.Objects.equals(mTubeAudioAttemptVideo, item.videoId)) mTubeAudioAttemptVideo = null;
         enableIncognitoIfNeeded(item);
 
         // Don't do reset on videoLoaded state because this will influences minimized music videos.
@@ -178,6 +242,7 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onEngineReleased() {
+        cancelTubeFade();
         stopTubeCheckpoint();
         if (getPlayer() == null) {
             return;
@@ -192,6 +257,7 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public boolean onKeyDown(int keyCode) {
+        cancelTubeFade();
         mSleepTimerStartMs = SystemClock.elapsedRealtime();
         mSleepTimerFired = false;
 
@@ -225,6 +291,13 @@ public class VideoStateController extends BasePlayerController {
         float sleepHours = getPlayerData().getSleepTimerHours();
         if (!mSleepTimerFired && sleepHours > 0 && SystemClock.elapsedRealtime() - mSleepTimerStartMs > sleepHours * 60 * 60 * 1_000) {
             mSleepTimerFired = true;
+            if (!isEmbedPlayer() && getPlayer().isPlaying() && TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.SLEEP_FADE, false)) {
+                mTubeFadePlayer = getPlayer();
+                mTubeFadeOriginal = mTubeFadeLast = getPlayer().getVolume();
+                mTubeFadeStep = 0;
+                Utils.postDelayed(mTubeFade, 500);
+                return;
+            }
             getPlayer().setPlayWhenReady(false);
             getPlayer().setTitle(getContext().getString(R.string.player_sleep_timer)
                     + " (" + getContext().getResources().getQuantityString(R.plurals.hours, (int) sleepHours, Helpers.toString(sleepHours)) + ")");
@@ -283,6 +356,7 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onPlay() {
+        applyTubeAudioPreference();
         scheduleTubeCheckpoint();
         setPlayEnabled(true);
         showHideScreensaver(false);
@@ -296,6 +370,7 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onPause() {
+        cancelTubeFade();
         stopTubeCheckpoint();
         saveTubeCheckpoint();
         setPlayEnabled(false);
@@ -387,7 +462,7 @@ public class VideoStateController extends BasePlayerController {
             lastSpeed = getPlayerData().getLastSpeed();
         }
         State state = getStateService().getByVideoId(getVideo() != null ? getVideo().videoId : null);
-        if (state != null && getPlayerData().isSpeedPerVideoEnabled()) {
+        if (!tubePrivateHistory() && state != null && getPlayerData().isSpeedPerVideoEnabled()) {
             lastSpeed = !Helpers.floatEquals(1.0f, state.speed) ? state.speed : lastSpeed;
             getStateService().save(new State(state.video, state.positionMs, state.durationMs, enabled ? 1.0f : lastSpeed));
         }
@@ -410,7 +485,7 @@ public class VideoStateController extends BasePlayerController {
 
         settingsPresenter.showDialog(getContext().getString(R.string.video_speed), () -> {
             State state = getStateService().getByVideoId(getVideo() != null ? getVideo().videoId : null);
-            if (state != null && getPlayerData().isSpeedPerVideoEnabled()) {
+            if (!tubePrivateHistory() && state != null && getPlayerData().isSpeedPerVideoEnabled()) {
                 getStateService().save(new State(state.video, state.positionMs, state.durationMs, getPlayerData().getSpeed(getVideo().channelId)));
             }
         });
@@ -418,16 +493,20 @@ public class VideoStateController extends BasePlayerController {
 
     @Override
     public void onViewDestroyed() {
+        cancelTubeFade();
         stopTubeCheckpoint();
     }
 
     @Override
     public void onFinish() {
+        mTubeAudioAttemptVideo = null;
+        cancelTubeFade();
         stopTubeCheckpoint();
         mIncognito = false;
     }
 
     private void clearStateOfNextVideo() {
+        if (tubePrivateHistory()) return;
         if (getVideo() != null && getVideo().nextMediaItem != null) {
             resetPosition(Video.from(getVideo().nextMediaItem));
         }
@@ -437,6 +516,7 @@ public class VideoStateController extends BasePlayerController {
      * Reset position of currently opened music and live videos.
      */
     private void resetPositionIfNeeded(Video item) {
+        if (tubePrivateHistory()) return;
         if (getStateService() == null || item == null) {
             return;
         }
@@ -541,6 +621,7 @@ public class VideoStateController extends BasePlayerController {
     }
 
     private void saveState() {
+        if (tubePrivateHistory()) return;
         // Skip mini player, but don't save for the previews (mute enabled)
         if (isMutedEmbed()) {
             return;
@@ -578,6 +659,7 @@ public class VideoStateController extends BasePlayerController {
     //}
 
     private void savePosition() {
+        if (tubePrivateHistory()) return;
         Video video = getVideo();
 
         if (video == null || getPlayer() == null || !getPlayer().containsMedia()) {

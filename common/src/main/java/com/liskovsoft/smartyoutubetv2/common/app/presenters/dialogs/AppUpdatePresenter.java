@@ -57,6 +57,8 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
         if ("app.tubebridge.tv".equals(context.getPackageName())) {
             if (forceCheck) {
                 TubeReleaseChecker.check(context);
+            } else {
+                TubeReleaseChecker.checkOnLaunch(context);
             }
             onFinish();
             return;

@@ -7,4 +7,11 @@
     <string name="tube_update_available">TubeBridge %1$s is available</string>
     <string name="tube_update_manual">Download the APK from the official release page and verify its checksum. Android checks the signing certificate when installing over the existing app.</string>
     <string name="tube_update_open">Open TubeBridge releases</string>
+    <string name="tube_update_download_detail">Download %1$s and verify its checksum, package, version and signing certificate before installation?</string>
+    <string name="tube_update_download">Download and verify</string>
+    <string name="tube_update_downloading">Downloading and verifying TubeBridge…</string>
+    <string name="tube_update_verified">Update verified</string>
+    <string name="tube_update_verified_detail">APK checks passed. Android will ask you to confirm installation.</string>
+    <string name="tube_update_verification_failed">Update could not be downloaded, verified or opened. No automatic installation.</string>
+    <string name="tube_update_permission">Allow installation from TubeBridge, then check for updates again.</string>
 </resources>

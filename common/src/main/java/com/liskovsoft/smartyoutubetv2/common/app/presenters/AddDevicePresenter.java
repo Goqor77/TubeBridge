@@ -58,7 +58,7 @@ public class AddDevicePresenter extends BasePresenter<AddDeviceView> {
     private void updateDeviceCode() {
         mDeviceCodeAction = mService.getRemoteControlService().getPairingCodeObserve()
                 .subscribe(
-                        deviceCode -> getView().showCode(deviceCode),
+                        deviceCode -> { if (getView() != null) getView().showCode(deviceCode); },
                         error -> {
                             Log.e(TAG, "Get pairing code error: %s", error.getMessage());
                             if (getView() != null) {

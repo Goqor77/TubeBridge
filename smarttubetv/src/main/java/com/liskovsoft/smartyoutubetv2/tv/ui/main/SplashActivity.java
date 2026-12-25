@@ -55,6 +55,11 @@ public class SplashActivity extends MotherActivity implements SplashView {
         } else {
             mIntroStarted = true;
             mIntro.start(this::completeIntro);
+            mIntro.postDelayed(() -> {
+                if (mPending && !isFinishing() && !isDestroyed() && hasWindowFocus()) {
+                    try { mPresenter.prepareDuringIntro(); } catch (RuntimeException ignored) { /* normal launch remains */ }
+                }
+            }, 450);
         }
     }
 

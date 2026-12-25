@@ -1,0 +1,13 @@
+<resources>
+    <string name="tube_adaptive_buffer">Adaptive memory buffer (normal buffer mode)</string>
+    <string name="tube_quality_fallback">Temporarily reduce quality on long buffering</string>
+    <string name="tube_retry_limit">Limit repeated recovery attempts</string>
+    <string name="tube_retry_limit_reached">Playback paused: repeated recovery failed. Reopen the video to try again.</string>
+    <string name="tube_sleep_fade">Fade audio at sleep timer (5 seconds)</string>
+    <string name="tube_private_history">Incognito: do not save local progress</string>
+    <string name="tube_quality_count">Temporary quality reductions: %1$d</string>
+    <string name="tube_retry_count">Recovery limits reached: %1$d</string>
+    <string name="tube_auto_release_check">Check GitHub releases on launch (once a day)</string>
+    <string name="tube_prefer_drc">Prefer compressed audio (DRC, if available)</string>
+    <string name="tube_prefer_voice">Prefer voice boost track (if available)</string>
+</resources>
