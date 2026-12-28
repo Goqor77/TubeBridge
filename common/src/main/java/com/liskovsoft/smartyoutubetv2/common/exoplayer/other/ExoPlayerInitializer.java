@@ -163,8 +163,9 @@ public class ExoPlayerInitializer {
                     boolean constrained = mMainUIData.isLiteMode() || com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(mContext) || TubePerformancePolicy.constrained(
                             info.lowMemory || (Build.VERSION.SDK_INT >= 19 && am.isLowRamDevice()), info.totalMem,
                             info.availMem, Build.VERSION.SDK_INT >= 23 && !Process.is64Bit());
-                    minBufferMs = maxBufferMs = TubePerformancePolicy.bufferMillis(constrained);
-                    baseBuilder.setTargetBufferBytes(TubePerformancePolicy.bufferBytes(info.totalMem, info.availMem, constrained));
+                    String profile = com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemEngine.effective(mContext, constrained);
+                    minBufferMs = maxBufferMs = com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemPolicy.bufferMs(profile);
+                    baseBuilder.setTargetBufferBytes(TubePerformancePolicy.bufferBytes(info.totalMem, info.availMem, "lite".equals(profile)));
                 }
             } catch (RuntimeException ignored) { /* retain standard buffer */ }
         }

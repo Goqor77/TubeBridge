@@ -14,4 +14,26 @@
     <string name="tube_settings_desc_backup">Save or restore settings</string>
     <string name="tube_settings_desc_about">Version, updates and app information</string>
     <string name="tube_settings_desc_seek">Choose 5 or 10 seconds for forward and backward</string>
+    <string name="tube_settings_performance">Performance</string>
+    <string name="tube_settings_desc_performance">Device profile, buffer and codecs</string>
+    <string name="tube_settings_audio">Sound &amp; sleep timer</string>
+    <string name="tube_settings_desc_audio">Audio, volume and screen timeout</string>
+    <string name="tube_settings_network">Network &amp; recovery</string>
+    <string name="tube_settings_desc_network">Connection and playback recovery</string>
+    <string name="tube_settings_privacy">Privacy</string>
+    <string name="tube_settings_desc_privacy">Incognito and remote access</string>
+    <string name="tube_settings_storage">Storage &amp; backup</string>
+    <string name="tube_settings_desc_storage">Free space and playback settings backup</string>
+    <string name="tube_settings_diagnostic">Diagnostics</string>
+    <string name="tube_settings_desc_diagnostic">Decoder, memory, errors and report</string>
+    <string name="tube_settings_advanced">Advanced tools</string>
+    <string name="tube_settings_desc_advanced">Crash Guard and developer tools</string>
+    <string name="tube_settings_group_automatic">Automatic options</string>
+    <string name="tube_settings_profiles">Device profile</string>
+    <string name="tube_profile_auto">Automatic</string>
+    <string name="tube_profile_lite">Lite — low memory</string>
+    <string name="tube_profile_balanced">Balanced</string>
+    <string name="tube_profile_performance">Performance — larger buffer</string>
+    <string name="tube_settings_phone">Phone &amp; Connect</string>
+    <string name="tube_settings_full_backup">Full app backup</string>
 </resources>

@@ -43,6 +43,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private final TubePerformancePolicy.RetryBudget mTubeRetryBudget = new TubePerformancePolicy.RetryBudget();
     private String mTubeIncidentVideo;
     private int mTubeQualityChanges;
+    private boolean mTubeCodecAttempt;
     private long mTubeLastQualityChange = -60000;
     private String mTubeOfflineVideo;
     private long mTubeOfflineStart;
@@ -121,6 +122,34 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     }
 
     // Opt-in temporary downshift after prolonged buffering; no persisted format changes.
+    private boolean tryTubeCodecFallback() {
+        if (android.os.Build.VERSION.SDK_INT < 21 || mTubeCodecAttempt || getPlayer() == null || getVideo() == null || getVideo().isLive || isEmbedPlayer() ||
+                !TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.CODEC_FALLBACK, false)) return false;
+        FormatItem current = getPlayer().getVideoFormat();
+        List<FormatItem> formats = getPlayer().getVideoFormats();
+        if (current == null || current.getTrack() == null || current.getTrack().format == null || formats == null) return false;
+        String failed = current.getTrack().format.sampleMimeType;
+        FormatItem best = null; long bestScore = -1;
+        try {
+            android.media.MediaCodecList decoders = new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS);
+            for (FormatItem item : formats) {
+                if (item == null || item.getTrack() == null || item.getTrack().format == null) continue;
+                String mime = item.getTrack().format.sampleMimeType;
+                long score = com.liskovsoft.smartyoutubetv2.common.utils.TubeNextPolicy.codecScore(failed, mime,
+                        item.getWidth(), item.getHeight(), item.getFrameRate(), current.getWidth(), current.getHeight(), current.getFrameRate());
+                if (score < 0 || score <= bestScore) continue;
+                android.media.MediaFormat format = android.media.MediaFormat.createVideoFormat(mime, item.getWidth(), item.getHeight());
+                // Android 5 decoder lookup rejects a frame-rate key. On newer devices check it too.
+                if (android.os.Build.VERSION.SDK_INT >= 23 && item.getFrameRate() > 0) format.setFloat(android.media.MediaFormat.KEY_FRAME_RATE, item.getFrameRate());
+                if (decoders.findDecoderForFormat(format) != null) { best = item; bestScore = score; }
+            }
+        } catch (RuntimeException ignored) { return false; }
+        if (best == null) return false;
+        mTubeCodecAttempt = true;
+        getPlayerData().setTempVideoFormat(best);
+        return true;
+    }
+
     private boolean tryTubeDownshift() {
         Video video = getVideo();
         if (video == null || video.isLive || video.isLiveEnd || isEmbedPlayer() || getPlayer() == null ||
@@ -276,6 +305,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             mTubeIncidentVideo = id;
             mTubeRetryBudget.reset();
             mTubeQualityChanges = 0;
+            mTubeCodecAttempt = false;
             mTubeLastQualityChange = -60000;
         }
         cancelTubeReconnect();
@@ -425,11 +455,12 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             disableSubtitles();
             restartEngine = false;
         } else if (type == PlayerEventListener.ERROR_TYPE_RENDERER && rendererIndex == PlayerEventListener.RENDERER_INDEX_VIDEO) {
-            getPlayerData().setTempVideoFormat(FormatItem.VIDEO_FHD_AVC_30);
+            boolean smartCodec = tryTubeCodecFallback();
+            if (!smartCodec) getPlayerData().setTempVideoFormat(FormatItem.VIDEO_FHD_AVC_30);
             if (getPlayerTweaksData().isSWDecoderForced()) {
                 getPlayerTweaksData().setSWDecoderForced(false);
             } else {
-                restartEngine = false;
+                restartEngine = smartCodec;
             }
         } else if (type == PlayerEventListener.ERROR_TYPE_RENDERER && rendererIndex == PlayerEventListener.RENDERER_INDEX_AUDIO) {
             getPlayerData().setFormat(FormatItem.AUDIO_HQ_MP4A);

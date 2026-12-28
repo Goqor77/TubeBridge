@@ -92,7 +92,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     /** Called after first animation frame; keep navigation/password flow in onViewInitialized. */
     public void prepareDuringIntro() {
         if (getView() == null || getContext() == null || mRunPerInstance || mIntroCachePrepared ||
-                com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(getContext())) return;
+                com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(getContext()) || com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemEngine.safe(getContext())) return;
         initGlobalPrefs();
         initProxy();
         if (GeneralData.instance(getContext()).getMasterPassword() != null ||

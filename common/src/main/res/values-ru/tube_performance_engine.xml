@@ -10,4 +10,6 @@
     <string name="tube_auto_release_check">Проверять обновления GitHub при запуске (раз в сутки)</string>
     <string name="tube_prefer_drc">Предпочитать дорожку с компрессией DRC (если есть)</string>
     <string name="tube_prefer_voice">Предпочитать дорожку усиления речи (если есть)</string>
+    <string name="tube_codec_fallback">Автоматическая смена кодека при ошибке</string>
+    <string name="tube_next_preload">Предзагрузка данных следующего видео (Wi-Fi / Ethernet)</string>
 </resources>

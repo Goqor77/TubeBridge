@@ -78,11 +78,9 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         appendBootToSection(settingsPresenter);
         appendEnabledSections(settingsPresenter);
         appendContextMenuItemsCategory(settingsPresenter);
-        appendHideContent(settingsPresenter);
         appendAppExitCategory(settingsPresenter);
         appendBackgroundPlaybackCategory(settingsPresenter);
         appendScreenDimmingCategory(settingsPresenter);
-        appendKeyRemappingCategory(settingsPresenter);
         appendNetworkCategory(settingsPresenter);
         appendHistoryCategory(settingsPresenter);
         appendMiscCategory(settingsPresenter);
@@ -109,6 +107,12 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         }
 
         settingsPresenter.appendCheckedCategory(getContext().getString(R.string.side_panel_sections), options);
+    }
+
+    public void showTubeRecommendations() {
+        AppDialogPresenter d = AppDialogPresenter.instance(getContext());
+        appendHideContent(d);
+        d.showDialog(getContext().getString(R.string.tube_recommendations), mOnFinish);
     }
 
     private void appendHideContent(AppDialogPresenter settingsPresenter) {
@@ -320,6 +324,12 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
     private void appendBackgroundPlaybackCategory(AppDialogPresenter settingsPresenter) {
         OptionCategory category = AppDialogUtil.createBackgroundPlaybackCategory(getContext(), mPlayerData, mGeneralData);
         settingsPresenter.appendRadioCategory(category.title, category.options);
+    }
+
+    public void showTubeMapping() {
+        AppDialogPresenter d = AppDialogPresenter.instance(getContext());
+        appendKeyRemappingCategory(d);
+        d.showDialog(getContext().getString(R.string.tube_remote_mapping), mOnFinish);
     }
 
     private void appendKeyRemappingCategory(AppDialogPresenter settingsPresenter) {

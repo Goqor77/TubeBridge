@@ -1,0 +1,23 @@
+<resources>
+    <string name="tube_smart_control">Умное управление</string>
+    <string name="tube_smart_control_desc">Автоматизация воспроизведения</string>
+    <string name="tube_library">Закладки и очередь</string>
+    <string name="tube_library_desc">Моменты видео и очередь просмотра</string>
+    <string name="tube_recommendations">Рекомендации</string>
+    <string name="tube_recommendations_desc">Скрытие Shorts и просмотренных видео</string>
+    <string name="tube_remote_mapping">Кнопки пульта</string>
+    <string name="tube_remote_mapping_desc">Настройка действий кнопок</string>
+    <string name="tube_smart_language">Язык видео</string>
+    <string name="tube_smart_repeat">Повтор видео</string>
+    <string name="tube_music_mode">Музыка / затемнение экрана</string>
+    <string name="tube_save_mark">Сохранить текущий момент видео</string>
+    <string name="tube_save_queue">Сохранить очередь видео</string>
+    <string name="tube_restore_queue">Восстановить очередь (заменит текущую)</string>
+    <string name="tube_clear_marks">Удалить сохранённые закладки</string>
+    <string name="tube_clear_queue">Удалить сохранённую очередь</string>
+    <string name="tube_no_saved">Нет сохранённых данных или функция недоступна</string>
+    <string name="tube_show_expert">Показать экспертные настройки (откройте меню заново)</string>
+    <string name="tube_auto_queue">Сохранять очередь при сохранении позиции</string>
+    <string name="tube_tail_remote">Connect 4.0 — Tailscale (VPN)</string>
+    <string name="tube_lang_desc">Оригинальная озвучка или выбранный язык</string>
+</resources>

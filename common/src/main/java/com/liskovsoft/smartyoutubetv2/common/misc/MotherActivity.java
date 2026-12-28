@@ -218,12 +218,14 @@ public class MotherActivity extends FragmentActivity {
 
         applyFullscreenModeIfNeeded();
 
+        com.liskovsoft.smartyoutubetv2.common.utils.TubeLanRemote.resumed(this);
         // Restore this activity's screensaver policy after returning to the foreground.
         mScreensaverManager.resume();
     }
 
     @Override
     protected void onPause() {
+        com.liskovsoft.smartyoutubetv2.common.utils.TubeLanRemote.paused(this);
         super.onPause();
 
         // Stop managing the screensaver so a paused activity cannot keep the display awake.

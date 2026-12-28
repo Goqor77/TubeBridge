@@ -85,6 +85,7 @@ public class MainApplication extends MultiDexApplication implements Configuratio
         }
 
         setupGlobalExceptionHandler();
+        try { com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemEngine.startup(this); } catch (RuntimeException ignored) {}
         setupViewManager();
         // A live stream with only a SABR URL is asked its head over it, before the player exists (e.g. a prefetch)
         ExoMediaSourceFactory.installSabrLiveHead();
@@ -166,6 +167,7 @@ public class MainApplication extends MultiDexApplication implements Configuratio
                 return;
             }
 
+            com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemEngine.crash(this);
             applyCrashFixes(e);
             //e = wrapWithAdditionalInfo(e);
 

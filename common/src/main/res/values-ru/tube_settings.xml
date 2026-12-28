@@ -14,4 +14,26 @@
     <string name="tube_settings_desc_backup">Сохранение и восстановление настроек</string>
     <string name="tube_settings_desc_about">Версия, обновления и информация</string>
     <string name="tube_settings_desc_seek">Перемотка вперёд и назад на 5 или 10 секунд</string>
+    <string name="tube_settings_performance">Производительность</string>
+    <string name="tube_settings_desc_performance">Профиль ТВ, буфер и кодеки</string>
+    <string name="tube_settings_audio">Звук и таймер</string>
+    <string name="tube_settings_desc_audio">Громкость, дорожки и таймер сна</string>
+    <string name="tube_settings_network">Сеть и восстановление</string>
+    <string name="tube_settings_desc_network">Интернет и восстановление видео</string>
+    <string name="tube_settings_privacy">Приватность</string>
+    <string name="tube_settings_desc_privacy">Инкогнито и доступ с телефона</string>
+    <string name="tube_settings_storage">Память и копии</string>
+    <string name="tube_settings_desc_storage">Очистка APK и копии параметров</string>
+    <string name="tube_settings_diagnostic">Диагностика</string>
+    <string name="tube_settings_desc_diagnostic">Декодер, память, ошибки и отчёт</string>
+    <string name="tube_settings_advanced">Дополнительно</string>
+    <string name="tube_settings_desc_advanced">Безопасный режим и инструменты</string>
+    <string name="tube_settings_group_automatic">Автоматические функции</string>
+    <string name="tube_settings_profiles">Профиль телевизора</string>
+    <string name="tube_profile_auto">Автоматически</string>
+    <string name="tube_profile_lite">Лёгкий — меньше памяти</string>
+    <string name="tube_profile_balanced">Сбалансированный</string>
+    <string name="tube_profile_performance">Мощный — большой буфер</string>
+    <string name="tube_settings_phone">Телефон и Connect</string>
+    <string name="tube_settings_full_backup">Полная резервная копия</string>
 </resources>

@@ -19,7 +19,7 @@ import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.SettingsCardPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.interfaces.SettingsSection;
-import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.GridFragmentHelper;
+
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.LeanbackActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.UriBackgroundManager;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.fragments.GridFragment;
@@ -71,13 +71,21 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
     private void setupAdapter() {
         VerticalGridPresenter presenter = new VerticalGridPresenter(androidx.leanback.widget.FocusHighlight.ZOOM_FACTOR_NONE, false);
         presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
-        // Reserve room for the navigation rail, focus scaling and grid padding.
-        int maxColumns = GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.settings_card_width);
-        presenter.setNumberOfColumns(maxColumns >= 3 ? 2 : 1);
+        // Reserve the expanded navigation rail and outer padding even when it is collapsed.
+        // Keeping one size during focus navigation prevents the cards from jumping.
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        int spacing = getResources().getDimensionPixelSize(R.dimen.grid_item_horizontal_spacing);
+        int available = Math.max(Math.round(180 * metrics.density), metrics.widthPixels
+                - getResources().getDimensionPixelSize(R.dimen.lb_browse_rows_margin_start)
+                - Math.round(48 * metrics.density));
+        int columns = available >= Math.round(440 * metrics.density) + spacing ? 2 : 1;
+        int cardWidth = Math.min(Math.round((columns == 2 ? 350 : 440) * metrics.density),
+                (available - (columns - 1) * spacing) / columns);
+        presenter.setNumberOfColumns(columns);
         setGridPresenter(presenter);
 
         if (mSettingsAdapter == null) {
-            SettingsCardPresenter gridPresenter = new SettingsCardPresenter();
+            SettingsCardPresenter gridPresenter = new SettingsCardPresenter(cardWidth);
             mSettingsAdapter = new ArrayObjectAdapter(gridPresenter);
             setAdapter(mSettingsAdapter);
         }

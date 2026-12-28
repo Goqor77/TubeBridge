@@ -64,6 +64,9 @@ public class RemoteControlSettingsPresenter extends BasePresenter<Void> {
             if (getContext() instanceof android.app.Activity)
                 com.liskovsoft.smartyoutubetv2.common.utils.TubeLanRemote.show((android.app.Activity)getContext());
         }));
+        settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.tube_tail_remote), option -> {
+            if(getContext() instanceof android.app.Activity)com.liskovsoft.smartyoutubetv2.common.utils.TubeLanRemote.showTailnet((android.app.Activity)getContext());
+        }));
         settingsPresenter.appendSingleButton(UiOptionItem.from("TubeBridge Connect — disconnect", option -> {
             com.liskovsoft.smartyoutubetv2.common.utils.TubeLanRemote.stop();
             MessageHelpers.showMessage(getContext(), R.string.msg_done);

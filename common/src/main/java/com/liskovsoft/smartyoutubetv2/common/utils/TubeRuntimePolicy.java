@@ -9,5 +9,6 @@ public final class TubeRuntimePolicy {
     public static boolean stableNetwork(int connectedSamples) { return connectedSamples >= 2; }
     public static boolean privateAddress(int ip) { return (ip >>> 24) == 10 || (ip >>> 20) == 0xac1 || (ip >>> 16) == 0xc0a8; }
     public static boolean sameSubnet(int a, int b, int prefix) { if (prefix < 8 || prefix > 30) return false; int mask = -1 << (32-prefix); return (a & mask) == (b & mask); }
+    public static boolean tailAddress(int ip) { return (ip & 0xffc00000) == 0x64400000; }
     public static boolean videoId(String id) { return id != null && id.matches("[A-Za-z0-9_-]{11}"); }
 }

@@ -1,0 +1,23 @@
+<resources>
+    <string name="tube_smart_control">Smart Control</string>
+    <string name="tube_smart_control_desc">Automatic playback and recovery</string>
+    <string name="tube_library">Bookmarks and queue</string>
+    <string name="tube_library_desc">Saved moments and playback queue</string>
+    <string name="tube_recommendations">Recommendations</string>
+    <string name="tube_recommendations_desc">Hide Shorts and watched videos</string>
+    <string name="tube_remote_mapping">Remote buttons</string>
+    <string name="tube_remote_mapping_desc">Configure existing shortcuts</string>
+    <string name="tube_smart_language">Smart Language</string>
+    <string name="tube_smart_repeat">Smart Repeat</string>
+    <string name="tube_music_mode">Music Mode / screen dimming</string>
+    <string name="tube_save_mark">Save current video moment</string>
+    <string name="tube_save_queue">Save playback queue</string>
+    <string name="tube_restore_queue">Restore saved queue (replaces current queue)</string>
+    <string name="tube_clear_marks">Clear saved bookmarks</string>
+    <string name="tube_clear_queue">Clear saved queue</string>
+    <string name="tube_no_saved">Nothing saved or unavailable</string>
+    <string name="tube_show_expert">Show expert settings (reopen menu)</string>
+    <string name="tube_auto_queue">Save queue with playback checkpoint</string>
+    <string name="tube_tail_remote">Connect 4.0 — Tailscale (VPN)</string>
+    <string name="tube_lang_desc">Original audio or preferred language</string>
+</resources>

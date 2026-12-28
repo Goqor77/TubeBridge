@@ -1,6 +1,5 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import com.liskovsoft.smartyoutubetv2.tv.util.TubeTheme;
 import android.graphics.Color;
@@ -10,30 +9,23 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.Presenter;
-import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
-import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
-import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class SettingsCardPresenter extends Presenter {
+    private final int mCardWidthPx;
+
+    public SettingsCardPresenter(int cardWidthPx) {
+        mCardWidthPx = cardWidthPx;
+    }
+
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
         Context context = parent.getContext();
-        @SuppressLint("InflateParams")
-        View container = LayoutInflater.from(context).inflate(R.layout.settings_card, null);
-        TextView title = container.findViewById(R.id.settings_title);
-        ViewUtil.setTextScrollSpeed(title, MainUIData.instance(context).getCardTextScrollSpeed());
-        container.setOnFocusChangeListener((v, focused) -> {
-            applyStyle(v, focused);
-            if (focused && MainUIData.instance(context).isEffectiveCardTextAutoScrollEnabled()) {
-                ViewUtil.enableMarquee(title);
-            } else {
-                ViewUtil.disableMarquee(title);
-            }
-        });
+        View container = LayoutInflater.from(context).inflate(R.layout.settings_card, parent, false);
+        container.getLayoutParams().width = mCardWidthPx;
+        container.setOnFocusChangeListener((v, focused) -> applyStyle(v, focused));
         applyStyle(container, false);
         return new ViewHolder(container);
     }
@@ -45,14 +37,22 @@ public class SettingsCardPresenter extends Presenter {
         int textColor = focused || luminance > 0.60f ? Color.rgb(17, 17, 17) : Color.WHITE;
         int detailColor = focused || luminance > 0.60f ? Color.rgb(70, 70, 70) : Color.rgb(215, 215, 215);
         GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(16 * context.getResources().getDisplayMetrics().density);
+        float density = context.getResources().getDisplayMetrics().density;
+        shape.setCornerRadius(16 * density);
         shape.setColor(focused ? Color.WHITE : background);
-        if (focused && luminance > 0.60f) shape.setStroke(Math.max(1, Math.round(2 * context.getResources().getDisplayMetrics().density)), Color.rgb(24, 24, 24));
+        int border = focused ? (luminance > 0.60f ? Color.rgb(24, 24, 24) : Color.WHITE)
+                : (luminance > 0.60f ? 0x22000000 : 0x24FFFFFF);
+        shape.setStroke(Math.max(1, Math.round((focused ? 2 : 1) * density)), border);
         view.setBackground(shape);
         ((TextView) view.findViewById(R.id.settings_title)).setTextColor(textColor);
         ((TextView) view.findViewById(R.id.tube_settings_description)).setTextColor(detailColor);
         ((TextView) view.findViewById(R.id.tube_settings_chevron)).setTextColor(detailColor);
-        ((ImageView) view.findViewById(R.id.settings_image)).setColorFilter(textColor);
+        ImageView icon = view.findViewById(R.id.settings_image);
+        GradientDrawable badge = new GradientDrawable();
+        badge.setCornerRadius(12 * density);
+        badge.setColor(focused || luminance > 0.60f ? 0x14B00020 : 0x26FF244B);
+        icon.setBackground(badge);
+        icon.setColorFilter(focused || luminance > 0.60f ? Color.rgb(176, 0, 32) : Color.rgb(255, 117, 138));
     }
 
     @Override
@@ -80,7 +80,6 @@ public class SettingsCardPresenter extends Presenter {
     public void onUnbindViewHolder(ViewHolder viewHolder) {
         View view = viewHolder.view;
         TextView title = view.findViewById(R.id.settings_title);
-        ViewUtil.disableMarquee(title);
         title.setText(null);
         ((TextView) view.findViewById(R.id.tube_settings_description)).setText(null);
         ((ImageView) view.findViewById(R.id.settings_image)).setImageDrawable(null);

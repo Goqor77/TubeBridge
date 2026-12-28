@@ -104,6 +104,8 @@ public class VideoStateController extends BasePlayerController {
         }
     }
 
+    public boolean isTubeIncognitoSession() { return mIncognito; }
+
     private boolean tubePrivateHistory() {
         return mIncognito && TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.PRIVATE_HISTORY, true);
     }
@@ -136,6 +138,8 @@ public class VideoStateController extends BasePlayerController {
         if (TubePlaybackPolicy.validCheckpoint(getPlayer().getPositionMs(), getPlayer().getDurationMs())) {
             savePosition();
             getStateService().persistNow();
+            if (TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.AUTO_QUEUE, false))
+                com.liskovsoft.smartyoutubetv2.common.utils.TubeLibrary.saveQueue(getContext());
         }
     }
 

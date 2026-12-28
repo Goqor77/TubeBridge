@@ -50,6 +50,7 @@ public final class TubeDeviceDiagnostics {
             lines.add("Connected transport (not Internet test): " + transport);
         } catch (RuntimeException ignored) { lines.add("Network: unavailable"); }
         lines.add("Device uptime min: " + SystemClock.elapsedRealtime() / 60000);
+        try { TubeSystemEngine.appendDiagnostics(context, lines); } catch (RuntimeException ignored) { lines.add("Runtime diagnostics unavailable"); }
         return lines;
     }
 }

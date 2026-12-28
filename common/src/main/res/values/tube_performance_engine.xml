@@ -10,4 +10,6 @@
     <string name="tube_auto_release_check">Check GitHub releases on launch (once a day)</string>
     <string name="tube_prefer_drc">Prefer compressed audio (DRC, if available)</string>
     <string name="tube_prefer_voice">Prefer voice boost track (if available)</string>
+    <string name="tube_codec_fallback">Switch codec after decoder error</string>
+    <string name="tube_next_preload">Preload next video metadata (unmetered network)</string>
 </resources>

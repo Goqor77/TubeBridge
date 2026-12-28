@@ -61,6 +61,10 @@ public class HQDialogController extends BasePlayerController {
         if (getPlayer() != null) mAppDialogPresenter.appendCategory(AppDialogUtil.createSpeedListCategory(getContext(), getPlayer()));
         AppDialogUtil.appendSeekIntervalDialogItems(getContext(), mAppDialogPresenter, getPlayerData(), false);
         appendOptions(mCategories);
+        if(getPlayer()!=null && !isEmbedPlayer()) {
+            mAppDialogPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.tube_save_mark),o -> MessageHelpers.showMessage(getContext(),com.liskovsoft.smartyoutubetv2.common.utils.TubeLibrary.mark(getContext())?R.string.msg_done:R.string.tube_no_saved)));
+            mAppDialogPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.tube_save_queue),o -> MessageHelpers.showMessage(getContext(),com.liskovsoft.smartyoutubetv2.common.utils.TubeLibrary.saveQueue(getContext())?R.string.msg_done:R.string.tube_no_saved)));
+        }
 
         mAppDialogPresenter.showDialog(getContext().getString(R.string.playback_settings), this::onDialogHide);
     }

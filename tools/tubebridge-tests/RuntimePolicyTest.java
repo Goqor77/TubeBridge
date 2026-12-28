@@ -12,6 +12,8 @@ public class RuntimePolicyTest {
   for(int ip:new int[]{0x7f000001,0xac200001,0x08080808,0xc0a90001})c(!TubeRuntimePolicy.privateAddress(ip));
   c(TubeRuntimePolicy.sameSubnet(0xc0a80101,0xc0a801fe,24));c(!TubeRuntimePolicy.sameSubnet(0xc0a80101,0xc0a80201,24));c(!TubeRuntimePolicy.sameSubnet(1,1,0));c(!TubeRuntimePolicy.sameSubnet(1,1,32));
   c(TubeRuntimePolicy.videoId("dQw4w9WgXcQ"));c(TubeRuntimePolicy.videoId("ab_cd-12345"));c(!TubeRuntimePolicy.videoId("https://x"));c(!TubeRuntimePolicy.videoId("a bcd123456"));c(!TubeRuntimePolicy.videoId(null));c(!TubeRuntimePolicy.videoId("123456789012"));
+  for(int ip:new int[]{0x64400000,0x64400001,0x647fffff})c(TubeRuntimePolicy.tailAddress(ip));
+  for(int ip:new int[]{0x643fffff,0x64800000,0x0a000001,0xc0a80101,0x7f000001,0x08080808})c(!TubeRuntimePolicy.tailAddress(ip));
   System.out.println("PASS: "+n+" runtime policy checks");
  }
 }

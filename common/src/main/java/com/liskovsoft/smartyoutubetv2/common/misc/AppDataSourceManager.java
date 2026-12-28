@@ -46,8 +46,6 @@ public class AppDataSourceManager {
         List<SettingsItem> settingItems = new ArrayList<>();
 
         settingItems.add(new SettingsItem(
-                context.getString(R.string.settings_accounts), () -> AccountSettingsPresenter.instance(context).show(), R.drawable.settings_account, context.getString(R.string.tube_settings_desc_account)));
-        settingItems.add(new SettingsItem(
                 context.getString(R.string.settings_player), () -> PlayerSettingsPresenter.instance(context).show(), R.drawable.settings_player, context.getString(R.string.tube_settings_desc_player)));
         settingItems.add(new SettingsItem(
                 context.getString(R.string.seek_interval), () -> {
@@ -56,13 +54,34 @@ public class AppDataSourceManager {
                     dialog.showDialog(context.getString(R.string.seek_interval));
                 }, R.drawable.settings_player, context.getString(R.string.tube_settings_desc_seek)));
         settingItems.add(new SettingsItem(
+                context.getString(R.string.tube_settings_phone), () -> RemoteControlSettingsPresenter.instance(context).show(), R.drawable.settings_cast, context.getString(R.string.tube_settings_desc_cast)));
+        settingItems.add(new SettingsItem(
                 context.getString(R.string.settings_main_ui), () -> MainUISettingsPresenter.instance(context).show(), R.drawable.settings_main_ui, context.getString(R.string.tube_settings_desc_main_ui)));
         settingItems.add(new SettingsItem(
-                context.getString(R.string.settings_search), () -> SearchSettingsPresenter.instance(context).show(), R.drawable.settings_search, context.getString(R.string.tube_settings_desc_search)));
+                context.getString(R.string.settings_accounts), () -> AccountSettingsPresenter.instance(context).show(), R.drawable.settings_account, context.getString(R.string.tube_settings_desc_account)));
         settingItems.add(new SettingsItem(
                 context.getString(R.string.subtitle_category_title), () -> SubtitleSettingsPresenter.instance(context).show(), R.drawable.settings_subtitles, context.getString(R.string.tube_settings_desc_subtitles)));
+        settingItems.add(new SettingsItem(context.getString(R.string.tube_smart_control),()->PlayerSettingsPresenter.instance(context).showSmartControl(),R.drawable.settings_hq,context.getString(R.string.tube_smart_control_desc)));
+        settingItems.add(new SettingsItem(context.getString(R.string.tube_library),()->PlayerSettingsPresenter.instance(context).showTubeLibrary(),R.drawable.settings_backup,context.getString(R.string.tube_library_desc)));
+        settingItems.add(new SettingsItem(context.getString(R.string.tube_recommendations),()->GeneralSettingsPresenter.instance(context).showTubeRecommendations(),R.drawable.settings_app,context.getString(R.string.tube_recommendations_desc)));
+        settingItems.add(new SettingsItem(context.getString(R.string.tube_remote_mapping),()->GeneralSettingsPresenter.instance(context).showTubeMapping(),R.drawable.settings_cast,context.getString(R.string.tube_remote_mapping_desc)));
+        settingItems.add(new SettingsItem(context.getString(R.string.tube_smart_language),()->PlayerSettingsPresenter.instance(context).showSmartLanguage(),R.drawable.settings_language,context.getString(R.string.tube_lang_desc)));
+        settingItems.add(new SettingsItem(context.getString(R.string.tube_smart_repeat),()->{AppDialogPresenter d=AppDialogPresenter.instance(context);d.appendCategory(AppDialogUtil.createPlaybackModeCategory(context));d.showDialog(context.getString(R.string.tube_smart_repeat));},R.drawable.settings_player,context.getString(R.string.tube_settings_desc_player)));
+        settingItems.add(new SettingsItem(context.getString(R.string.tube_music_mode),()->PlayerSettingsPresenter.instance(context).showMusicMode(),R.drawable.settings_audio,context.getString(R.string.tube_settings_desc_audio)));
         settingItems.add(new SettingsItem(
-                context.getString(R.string.settings_remote_control), () -> RemoteControlSettingsPresenter.instance(context).show(), R.drawable.settings_cast, context.getString(R.string.tube_settings_desc_cast)));
+                context.getString(R.string.tube_settings_performance), () -> PlayerSettingsPresenter.instance(context).showPerformance(), R.drawable.settings_hq, context.getString(R.string.tube_settings_desc_performance)));
+        settingItems.add(new SettingsItem(
+                context.getString(R.string.tube_settings_audio), () -> PlayerSettingsPresenter.instance(context).showAudioCinema(), R.drawable.settings_audio, context.getString(R.string.tube_settings_desc_audio)));
+        settingItems.add(new SettingsItem(
+                context.getString(R.string.tube_settings_network), () -> PlayerSettingsPresenter.instance(context).showNetworkRecovery(), R.drawable.settings_network, context.getString(R.string.tube_settings_desc_network)));
+        settingItems.add(new SettingsItem(
+                context.getString(R.string.tube_settings_privacy), () -> PlayerSettingsPresenter.instance(context).showPrivacy(), R.drawable.settings_privacy, context.getString(R.string.tube_settings_desc_privacy)));
+        settingItems.add(new SettingsItem(
+                context.getString(R.string.tube_settings_storage), () -> PlayerSettingsPresenter.instance(context).showStorageBackup(), R.drawable.settings_backup, context.getString(R.string.tube_settings_desc_storage)));
+        settingItems.add(new SettingsItem(
+                context.getString(R.string.tube_settings_diagnostic), () -> PlayerSettingsPresenter.instance(context).showDiagnostics(), R.drawable.settings_diagnostic, context.getString(R.string.tube_settings_desc_diagnostic)));
+        settingItems.add(new SettingsItem(
+                context.getString(R.string.settings_search), () -> SearchSettingsPresenter.instance(context).show(), R.drawable.settings_search, context.getString(R.string.tube_settings_desc_search)));
         settingItems.add(new SettingsItem(
                 context.getString(R.string.settings_language_country), () -> LanguageSettingsPresenter.instance(context).show(), R.drawable.settings_language, context.getString(R.string.tube_settings_desc_language)));
         settingItems.add(new SettingsItem(
@@ -76,7 +95,10 @@ public class AppDataSourceManager {
                     context.getString(R.string.auto_frame_rate), () -> AutoFrameRateSettingsPresenter.instance(context).show(), R.drawable.settings_afr, context.getString(R.string.tube_settings_desc_afr)));
         }
         settingItems.add(new SettingsItem(
-                context.getString(R.string.app_backup_restore), () -> BackupSettingsPresenter.instance(context).show(), R.drawable.settings_backup, context.getString(R.string.tube_settings_desc_backup)));
+                context.getString(R.string.tube_settings_full_backup), () -> BackupSettingsPresenter.instance(context).show(), R.drawable.settings_backup, context.getString(R.string.tube_settings_desc_backup)));
+
+        settingItems.add(new SettingsItem(
+                context.getString(R.string.tube_settings_advanced), () -> PlayerSettingsPresenter.instance(context).showAdvanced(), R.drawable.settings_app, context.getString(R.string.tube_settings_desc_advanced)));
 
         if (Helpers.equalsAny(context.getPackageName(), Utils.KNOWN_PACKAGES)) {
             settingItems.add(new SettingsItem(

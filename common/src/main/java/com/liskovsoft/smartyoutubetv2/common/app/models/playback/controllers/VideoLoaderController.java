@@ -36,6 +36,9 @@ public class VideoLoaderController extends BasePlayerController {
     private SuggestionsController mSuggestionsController;
     private ErrorFixerController mErrorFixerController;
     private Disposable mFormatInfoAction;
+    private Disposable mTubePreload;
+    private String mTubePreloadOwner;
+    private boolean mTubePreloadAttempt;
     private final Runnable mReloadVideo = () -> {
         getMainController().onNewVideo(getVideo());
     };
@@ -77,6 +80,11 @@ public class VideoLoaderController extends BasePlayerController {
             return;
         }
 
+        if (!java.util.Objects.equals(mTubePreloadOwner, item.videoId)) {
+            cancelTubePreload();
+            mTubePreloadOwner = item.videoId;
+            mTubePreloadAttempt = false;
+        }
         item.isShuffled = false;
 
         if (!item.fromQueue && !item.belongsToPlaybackQueue()) {
@@ -390,6 +398,7 @@ public class VideoLoaderController extends BasePlayerController {
     }
 
     private void disposeActions() {
+        cancelTubePreload();
         MediaServiceManager.instance().disposeActions();
         RxHelper.disposeActions(mFormatInfoAction);
         Utils.removeCallbacks(mReloadVideo, mLoadNext, mRestartEngine, mMetadataSync);
@@ -624,13 +633,32 @@ public class VideoLoaderController extends BasePlayerController {
         }
     }
 
+    @Override public void onTickle() { preloadNextVideoIfNeeded(); }
+    @Override public void onPause() { cancelTubePreload(); }
+    @Override public void onViewPaused() { cancelTubePreload(); }
+    @Override public void onBuffering() { cancelTubePreload(); }
+    @Override public void onFinish() { cancelTubePreload(); mTubePreloadOwner = null; mTubePreloadAttempt = false; }
+    private void cancelTubePreload() { RxHelper.disposeActions(mTubePreload); mTubePreload = null; }
     private void preloadNextVideoIfNeeded() {
-        if (isEmbedPlayer() || getPlayer() == null || getVideo() == null || getVideo().isLive) {
-            return;
-        }
+        if (mTubePreloadAttempt || isEmbedPlayer() || getPlayer() == null || getVideo() == null || getVideo().isLive ||
+                getVideo().isShorts || getVideo().incognito || getGeneralData().isChildModeEnabled() || getMainUIData().isLiteMode() ||
+                !com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.enabled(getContext(), com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.PRELOAD, false)) return;
+        VideoStateController state = getController(VideoStateController.class);
+        if (state == null || state.isTubeIncognitoSession()) return;
+        int mode = getPlaybackMode();
+        if (mode != PlayerConstants.PLAYBACK_MODE_ALL && mode != PlayerConstants.PLAYBACK_MODE_LIST) return;
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            if (cm == null || android.os.Build.VERSION.SDK_INT < 23) return;
+            android.net.NetworkCapabilities cap = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            boolean metered = cm.isActiveNetworkMetered() || cap == null || !cap.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            if (!com.liskovsoft.smartyoutubetv2.common.utils.TubeNextPolicy.preload(getPlayer().getDurationMs(), getPlayer().getPositionMs(), getPlayer().isPlaying(), com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(getContext()), metered)) return;
+            Video next = mSuggestionsController.getNext();
+            if (next == null || next.videoId == null || next.isLive || next.isShorts || next.incognito || next.videoId.equals(getVideo().videoId)) return;
+            mTubePreloadAttempt = true;
+            // Fetch format metadata only. No second decoder or media segment download.
+            mTubePreload = MediaServiceManager.getFormatInfoObserve(next.videoId).take(1).subscribe(info -> {}, error -> {});
+        } catch (RuntimeException ignored) { }
 
-        if (getPlayer().getDurationMs() - getPlayer().getPositionMs() < 50_000) {
-            MediaServiceManager.instance().loadFormatInfo(mSuggestionsController.getNext(), formatInfo -> {});
-        }
     }
 }
