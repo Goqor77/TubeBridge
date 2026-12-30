@@ -32,7 +32,7 @@ public final class TubeReleaseChecker {
 
     public static void checkOnLaunch(Context context) {
         if (context == null || !com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.enabled(context,
-                com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.AUTO_RELEASE_CHECK, false)) return;
+                com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.AUTO_RELEASE_CHECK, true)) return;
         android.content.SharedPreferences prefs = context.getSharedPreferences("tube_release_schedule", Context.MODE_PRIVATE);
         long now = System.currentTimeMillis(), last = prefs.getLong("last_attempt", 0);
         if (now >= last && now - last < 86400000L) return;
@@ -50,6 +50,7 @@ public final class TubeReleaseChecker {
             String newer = null;
             String chosenName = null, chosenTag = null;
             long chosenSize = 0;
+            String notes = "";
             int status = R.string.tube_update_failed;
             HttpsURLConnection conn = null;
             try {
@@ -104,6 +105,8 @@ public final class TubeReleaseChecker {
                         }
                         if ((preferredSize > 0 || universalSize > 0) && checksum && signing) {
                             newer = version; chosenTag = tag;
+                            notes = release.optString("body", "");
+                            if (notes.length() > 3000) notes = notes.substring(0, 3000) + "…";
                             chosenName = preferredSize > 0 ? preferred : universal;
                             chosenSize = preferredSize > 0 ? preferredSize : universalSize;
                         } else status = R.string.tube_update_incomplete;
@@ -119,14 +122,16 @@ public final class TubeReleaseChecker {
             final String tag = chosenTag, assetName = chosenName;
             final long assetSize = chosenSize;
             final int message = status;
+            final String changelog = notes;
             MAIN.post(() -> {
                 Activity a = activity.get();
                 if (version == null) {
                     if (!quiet) MessageHelpers.showLongMessage(app, message);
-                } else if (!quiet && a != null && !a.isFinishing() && !a.isDestroyed()) {
+                } else if (a != null && !a.isFinishing() && !a.isDestroyed()) {
                     new AlertDialog.Builder(a)
                             .setTitle(app.getString(R.string.tube_update_available, version))
-                            .setMessage(app.getString(R.string.tube_update_download_detail, assetName))
+                            .setMessage(app.getString(R.string.tube_update_download_detail, assetName) +
+                                    (changelog.trim().isEmpty() ? "" : "\n\n" + changelog))
                             .setPositiveButton(R.string.tube_update_download, (dialog, which) -> TubeVerifiedUpdater.download(a, tag, version, assetName, assetSize))
                             .setNeutralButton(R.string.tube_update_open, (dialog, which) -> openReleases(a))
                             .setNegativeButton(android.R.string.cancel, null).show();

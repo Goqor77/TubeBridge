@@ -52,7 +52,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
                     option -> com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.set(getContext(),
                             com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.AUTO_RELEASE_CHECK, option.isSelected()),
                     com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.enabled(getContext(),
-                            com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.AUTO_RELEASE_CHECK, false)));
+                            com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.AUTO_RELEASE_CHECK, true)));
             settingsPresenter.appendSingleButton(UiOptionItem.from(
                     getContext().getString(R.string.tube_update_open),
                     option -> TubeReleaseChecker.openReleases(getContext())));

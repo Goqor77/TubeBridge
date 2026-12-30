@@ -17,7 +17,7 @@ public final class TubeSystemEngine {
     private TubeSystemEngine() {}
     private static final String PREFIX="tube_system_";
     private static final String[] BACKUP={"resume_checkpoint","accelerated_seek","skip_silence","network_reconnect","adaptive_buffer","codec_fallback","next_metadata_preload","quality_fallback","retry_limit","prefer_drc","prefer_voice","sleep_fade","private_history","auto_release_check","auto_queue"};
-    private static final java.util.List<String> DEFAULT_ON=java.util.Arrays.asList("resume_checkpoint","accelerated_seek","network_reconnect","adaptive_buffer","retry_limit","private_history");
+    private static final java.util.List<String> DEFAULT_ON=java.util.Arrays.asList("resume_checkpoint","accelerated_seek","network_reconnect","adaptive_buffer","retry_limit","private_history","auto_release_check");
     private static final String[] OPTIONAL={"codec_fallback","next_metadata_preload","quality_fallback","prefer_drc","prefer_voice","skip_silence","auto_release_check"};
     private static long lastTime=-1,lastRx=-1,lastCpu=-1;
     private static SharedPreferences health(Context c){return c.getSharedPreferences("tube_runtime_health",Context.MODE_PRIVATE);}

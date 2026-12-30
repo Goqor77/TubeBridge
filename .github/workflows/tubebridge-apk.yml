@@ -1,6 +1,9 @@
 name: TubeBridge APK Builder
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 permissions:
   contents: read
 jobs:
@@ -28,8 +31,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -F 'versionName "1.0.0"' smarttubetv/build.gradle
-          grep -F 'versionCode 19' smarttubetv/build.gradle
+          python3 - <<'PYTHON'
+          import os, re
+          from pathlib import Path
+          text = Path('smarttubetv/build.gradle').read_text()
+          matches = re.findall(r'stfdroid\s*\{\s*applicationId\s+"app\.tubebridge\.tv"\s*versionName\s+"((?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5}))"\s*versionCode\s+([1-9][0-9]*)', text)
+          if len(matches) != 1: raise SystemExit('Invalid TubeBridge version')
+          version, code = matches[0]
+          if not 19 <= int(code) <= 2100000000: raise SystemExit('Invalid versionCode')
+          ref = os.environ['GITHUB_REF']
+          if ref.startswith('refs/tags/') and (ref != 'refs/tags/v'+version or int(code) <= 19 or tuple(map(int,version.split('.'))) <= (1,0,0)):
+              raise SystemExit('Release tag must match versionName; bump both version fields')
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('TB_VERSION='+version+'\nTB_VERSION_CODE='+code+'\n')
+          PYTHON
           classes=$(mktemp -d)
           javac -d "$classes" common/src/main/java/com/liskovsoft/smartyoutubetv2/common/utils/TubeReleaseVersion.java tools/tubebridge-tests/VersionTest.java
           java -cp "$classes" VersionTest
@@ -49,6 +64,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$KEYSTORE_BASE64$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              echo "::error::Release requires the permanent signing secrets."
+              exit 1
+            fi
             echo "No persistent signing secrets configured; using temporary debug signing (not for public release)."
             echo "TB_BUILD_TYPE=debug" >> "$GITHUB_ENV"
             echo "TB_SIGNING=test" >> "$GITHUB_ENV"
@@ -92,9 +111,10 @@ jobs:
             if [[ ${#matches[@]} != 1 || ! -f "${matches[0]}" ]]; then
               echo "Expected one APK for ${abi}"; exit 1
             fi
-            cp "${matches[0]}" "dist/TubeBridge-1.0.0-${abi}.apk"
+            cp "${matches[0]}" "dist/TubeBridge-${TB_VERSION}-${abi}.apk"
           done
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          printf 'versionName=%s\nversionCode=%s\n' "$TB_VERSION" "$TB_VERSION_CODE" > dist/VERSION.txt
       - name: Verify APK archives and signatures
         shell: bash
         run: |
@@ -137,8 +157,8 @@ jobs:
             fi
             printf '%s\n' "$badging" | grep -E '^(package:|native-code:|application-debuggable)' || true
             grep -F "package: name='app.tubebridge.tv'" <<< "$badging"
-            grep -F "versionName='1.0.0'" <<< "$badging"
-            grep -F "versionCode='19'" <<< "$badging"
+            grep -F "versionName='${TB_VERSION}'" <<< "$badging"
+            grep -F "versionCode='${TB_VERSION_CODE}'" <<< "$badging"
             if [[ "$TB_SIGNING" == persistent ]]; then
               if grep -q '^application-debuggable' <<< "$badging"; then
                 echo "::error::Release APK is debuggable"; exit 1
@@ -161,19 +181,19 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: TubeBridge-Universal
-          path: dist/TubeBridge-1.0.0-universal.apk
+          path: dist/TubeBridge-${{ env.TB_VERSION }}-universal.apk
           if-no-files-found: error
       - name: ARM32 APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: TubeBridge-ARM32
-          path: dist/TubeBridge-1.0.0-armeabi-v7a.apk
+          path: dist/TubeBridge-${{ env.TB_VERSION }}-armeabi-v7a.apk
           if-no-files-found: error
       - name: ARM64 APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: TubeBridge-ARM64
-          path: dist/TubeBridge-1.0.0-arm64-v8a.apk
+          path: dist/TubeBridge-${{ env.TB_VERSION }}-arm64-v8a.apk
           if-no-files-found: error
       - name: Checksums
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -182,4 +202,69 @@ jobs:
           path: |
             dist/SHA256SUMS.txt
             dist/SIGNING.txt
+            dist/VERSION.txt
           if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: tubebridge-publish
+      cancel-in-progress: false
+    steps:
+      - name: Fetch verified build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: TubeBridge-*
+          merge-multiple: true
+          path: dist
+      - name: Publish signed release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_CERT: ${{ vars.TUBEBRIDGE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          [[ "$tag" =~ ^v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$ ]]
+          grep -Fx "versionName=$version" dist/VERSION.txt
+          code=$(sed -n 's/^versionCode=//p' dist/VERSION.txt)
+          [[ "$code" =~ ^[1-9][0-9]*$ ]]
+          grep -Fx 'Signing mode: persistent' dist/SIGNING.txt
+          cert=$(sed -n 's/^Certificate SHA-256: //p' dist/SIGNING.txt)
+          expected=$(printf '%s' "$EXPECTED_CERT" | tr 'A-F' 'a-f' | tr -d ':')
+          [[ "$cert" =~ ^[a-f0-9]{64}$ && "$expected" =~ ^[a-f0-9]{64}$ && "$cert" == "$expected" ]] || { echo '::error::Set TUBEBRIDGE_CERT_SHA256 to the permanent certificate fingerprint.'; exit 1; }
+          for abi in universal armeabi-v7a arm64-v8a; do
+            test -s "dist/TubeBridge-$version-$abi.apk"
+          done
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' > "$RUNNER_TEMP/release-tags"
+          python3 - "$version" "$RUNNER_TEMP/release-tags" <<'PYTHON'
+          import re, sys
+          from pathlib import Path
+          current = tuple(map(int, sys.argv[1].split('.')))
+          for tag in Path(sys.argv[2]).read_text().splitlines():
+              if re.fullmatch(r'v?[0-9]+\.[0-9]+\.[0-9]+', tag) and tuple(map(int,tag.lstrip('v').split('.'))) >= current:
+                  raise SystemExit('Release version must be newer: '+tag)
+          PYTHON
+          # Check every previous public versioned release with a version manifest.
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false and any(.assets[]; .name == "VERSION.txt")) | .tag_name' > "$RUNNER_TEMP/versioned-tags"
+          while IFS= read -r previous; do
+            [[ -n "$previous" ]] || continue
+            dir=$(mktemp -d)
+            gh release download "$previous" --pattern VERSION.txt --pattern SIGNING.txt --dir "$dir"
+            old_code=$(sed -n 's/^versionCode=//p' "$dir/VERSION.txt")
+            [[ "$old_code" =~ ^[1-9][0-9]*$ && "$code" -gt "$old_code" ]]
+            grep -Fx "Certificate SHA-256: $cert" "$dir/SIGNING.txt"
+            rm -rf "$dir"
+          done < "$RUNNER_TEMP/versioned-tags"
+          # A draft is not visible to the updater until all assets have been uploaded.
+          gh release create "$tag" --verify-tag --draft --title "TubeBridge $version" --generate-notes \
+            "dist/TubeBridge-$version-universal.apk" "dist/TubeBridge-$version-armeabi-v7a.apk" \
+            "dist/TubeBridge-$version-arm64-v8a.apk" dist/SHA256SUMS.txt dist/SIGNING.txt dist/VERSION.txt
+          gh release edit "$tag" --draft=false --latest
