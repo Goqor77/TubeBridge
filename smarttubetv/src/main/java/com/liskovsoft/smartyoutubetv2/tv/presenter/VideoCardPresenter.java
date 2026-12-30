@@ -190,7 +190,8 @@ public class VideoCardPresenter extends LongClickPresenter {
                 ContextCompat.getColor(context, R.color.dark_red) : ContextCompat.getColor(context, R.color.black));
 
         cardView.setPreview(null);
-        if (mCardPreviewType != MainUIData.CARD_PREVIEW_DISABLED) {
+        mCardPreviewType = getCardPreviewType(cardView.getContext());
+        if (mCardPreviewType != MainUIData.CARD_PREVIEW_DISABLED && !com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(cardView.getContext())) {
             cardView.setPreview(video);
             cardView.setMute(mCardPreviewType == MainUIData.CARD_PREVIEW_MUTED);
         }

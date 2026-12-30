@@ -31,6 +31,11 @@ public final class TubeVerifiedUpdater {
 
     public static void download(Activity activity, String tag, String version, String name, long expectedSize) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
+            MessageHelpers.showLongMessage(activity, R.string.tube_update_permission);
+            try {activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.getPackageName())));} catch(RuntimeException ignored) {}
+            return;
+        }
         if (!BUSY.compareAndSet(false, true)) return;
         Context app = activity.getApplicationContext();
         WeakReference<Activity> ref = new WeakReference<>(activity);

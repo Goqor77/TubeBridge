@@ -260,7 +260,13 @@ public class FocusHighlightHelper {
      */
     public static void setupHeaderItemFocusHighlight(ItemBridgeAdapter adapter,
             boolean scaleEnabled) {
-        adapter.setFocusHighlight(new HeaderItemFocusHighlight(scaleEnabled));
+        setupHeaderItemFocusHighlight(adapter, scaleEnabled, false);
+    }
+
+    /** Allow a TV sidebar to update focus without overlapping focus animations. */
+    public static void setupHeaderItemFocusHighlight(ItemBridgeAdapter adapter,
+            boolean scaleEnabled, boolean immediate) {
+        adapter.setFocusHighlight(new HeaderItemFocusHighlight(scaleEnabled, immediate));
     }
 
     static class HeaderItemFocusHighlight implements FocusHighlightHandler {
@@ -268,9 +274,15 @@ public class FocusHighlightHelper {
         private float mSelectScale;
         private int mDuration;
         boolean mScaleEnabled;
+        private final boolean mImmediate;
 
         HeaderItemFocusHighlight(boolean scaleEnabled) {
+            this(scaleEnabled, false);
+        }
+
+        HeaderItemFocusHighlight(boolean scaleEnabled, boolean immediate) {
             mScaleEnabled = scaleEnabled;
+            mImmediate = immediate;
         }
 
         void lazyInit(View view) {
@@ -328,7 +340,7 @@ public class FocusHighlightHelper {
                 animator = new HeaderFocusAnimator(view, mSelectScale, mDuration);
                 view.setTag(R.id.lb_focus_animator, animator);
             }
-            animator.animateFocus(hasFocus, false);
+            animator.animateFocus(hasFocus, mImmediate);
         }
 
         @Override

@@ -1118,6 +1118,17 @@ public abstract class BaseGridView extends RecyclerView {
     }
 
     /**
+     * Bounds the number of queued D-pad moves while the grid is scrolling.
+     * Use a small value for the sidebar; other grids retain their default.
+     */
+    public void setMaxPendingFocusMoves(int maxMoves) {
+        if (maxMoves < 1) {
+            throw new IllegalArgumentException("maxMoves must be positive");
+        }
+        mLayoutManager.mMaxPendingMoves = maxMoves;
+    }
+
+    /**
      * Sets pixels of extra space for layout child in invisible area.
      *
      * @param extraLayoutSpace  Pixels of extra space for layout invisible child.

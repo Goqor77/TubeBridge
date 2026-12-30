@@ -45,6 +45,8 @@ public class AppDataSourceManager {
     public List<SettingsItem> getSettingItems(Context context) {
         List<SettingsItem> settingItems = new ArrayList<>();
 
+        boolean ru="ru".equals(java.util.Locale.getDefault().getLanguage());
+        settingItems.add(new SettingsItem(ru?"Быстрые настройки":"Quick settings",()->PlayerSettingsPresenter.instance(context).showQuickSettings(),R.drawable.settings_player,ru?"Перемотка, звук, скорость и разделы":"Seek, audio, speed and sections"));
         settingItems.add(new SettingsItem(
                 context.getString(R.string.settings_player), () -> PlayerSettingsPresenter.instance(context).show(), R.drawable.settings_player, context.getString(R.string.tube_settings_desc_player)));
         settingItems.add(new SettingsItem(

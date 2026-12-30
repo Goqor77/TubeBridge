@@ -135,6 +135,7 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         return styleOptions;
     }
 
+    public void showTubePreview() {AppDialogPresenter d=AppDialogPresenter.instance(getContext());appendCardPreviews(d);d.showDialog(getContext().getString(R.string.card_preview),mOnFinish);}
     private void appendCardPreviews(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
 

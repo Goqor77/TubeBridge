@@ -128,6 +128,15 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         dialog.showDialog(getContext().getString(R.string.tube_diagnostics));
     }
 
+    public void showQuickSettings() {
+        Context c=getContext(); AppDialogPresenter d=AppDialogPresenter.instance(c);
+        AppDialogUtil.appendSeekIntervalDialogItems(c,d,mPlayerData,false);
+        appendVideoSpeedCategory(d); appendAudioDelayCategory(d); appendMasterVolumeCategory(d);
+        d.appendSingleSwitch(UiOptionItem.from(tubeText("Automatic volume (existing player mode)","Автогромкость (режим плеера)"),o->mPlayerTweaksData.setPlayerAutoVolumeEnabled(o.isSelected()),mPlayerTweaksData.isPlayerAutoVolumeEnabled()));
+        d.appendSingleButton(UiOptionItem.from(tubeText("Preview settings","Предпросмотр карточек"),o->MainUISettingsPresenter.instance(c).showTubePreview()));
+        d.appendSingleButton(UiOptionItem.from(tubeText("Sidebar sections","Разделы бокового меню"),o->GeneralSettingsPresenter.instance(c).showTubeSections()));
+        d.showDialog(tubeText("Quick settings","Быстрые настройки"));
+    }
     public void showSmartControl() {
         Context c=getContext(); AppDialogPresenter d=AppDialogPresenter.instance(c);List<OptionItem> options=new ArrayList<>();
         addTubeOption(options,R.string.tube_checkpoint,TubePlaybackOptions.CHECKPOINT,true);
@@ -269,7 +278,12 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
     public void showAdvanced() {
         Context c = getContext();
         AppDialogPresenter d = AppDialogPresenter.instance(c);
+        d.appendSingleButton(UiOptionItem.from(tubeText("Repair invalid playback options","Исправить повреждённые параметры"),o->AppDialogUtil.showConfirmationDialog(c,tubeText("Repair only invalid TubeBridge options?","Исправить только некорректные параметры TubeBridge?"),()->MessageHelpers.showMessage(c,tubeText("Repaired: ","Исправлено: ")+com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemEngine.repairPlayback(c)))));
         d.appendSingleButton(UiOptionItem.from(tubeText("Clear Crash Guard safe mode", "Выключить безопасный режим Crash Guard"), o -> com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemEngine.clearSafe(c)));
+        d.appendSingleButton(UiOptionItem.from(tubeText("Performance test (SHA-256)","Тест производительности (SHA-256)"),o->{
+            MessageHelpers.showMessage(c,tubeText("Measuring CPU hashing...","Измеряем скорость вычисления SHA-256..."));
+            new Thread(()->{String result;try{long rate=com.liskovsoft.smartyoutubetv2.common.utils.TubePerformanceProbe.hashBytesPerSecond();result=String.format(java.util.Locale.US,"SHA-256: %.1f MiB/s (not video FPS)",rate/1048576.0);}catch(Exception e){result="SHA-256: unavailable";}final String text=result;new android.os.Handler(android.os.Looper.getMainLooper()).post(()->MessageHelpers.showLongMessage(c,text));},"TubePerformanceTest").start();
+        }));
         d.appendSingleButton(UiOptionItem.from("Developer Lab / Diagnostics", o -> {
             AppDialogPresenter lab=AppDialogPresenter.instance(c);
             List<OptionItem> rows=new ArrayList<>();

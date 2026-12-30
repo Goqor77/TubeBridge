@@ -109,6 +109,11 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         settingsPresenter.appendCheckedCategory(getContext().getString(R.string.side_panel_sections), options);
     }
 
+    public void showTubeSections() {
+        AppDialogPresenter d=AppDialogPresenter.instance(getContext());
+        appendEnabledSections(d);
+        d.showDialog(getContext().getString(R.string.side_panel_sections),mOnFinish);
+    }
     public void showTubeRecommendations() {
         AppDialogPresenter d = AppDialogPresenter.instance(getContext());
         appendHideContent(d);

@@ -29,11 +29,7 @@ public class GlideCachingModule extends AppGlideModule {
             ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             boolean lowRam = manager == null || (Build.VERSION.SDK_INT >= 19 && manager.isLowRamDevice());
             long free = context.getCacheDir().getUsableSpace();
-            if (!lowRam && free >= 1024L * 1024 * 1024) {
-                cacheSize = 32L * 1024 * 1024;
-            } else if (!lowRam && free >= 512L * 1024 * 1024) {
-                cacheSize = 16L * 1024 * 1024;
-            }
+            cacheSize = com.liskovsoft.smartyoutubetv2.common.utils.TubeCachePolicy.diskBytes(free,lowRam||com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(context));
         } catch (RuntimeException ignored) {
             // Storage unavailable: preserve the original size.
         }
