@@ -65,6 +65,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     private PlayerView mPlayerView;
     private VolumeBooster mVolumeBooster;
     private boolean mIsEnded;
+    private long mTubePreparingSince = -1;
     private final TubePlaybackDiagnostics.BufferTracker mTubeBufferTracker = new TubePlaybackDiagnostics.BufferTracker();
     private final AnalyticsListener mTubeAnalytics = new AnalyticsListener() {
         @Override
@@ -215,6 +216,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         mEventListener.onSourceChanged(getVideo());
         mSabrManifest = mediaSource instanceof SabrMediaSource ? ((SabrMediaSource) mediaSource).getManifest() : null;
         applyTubeAudioOptions();
+        mTubePreparingSince = android.os.SystemClock.elapsedRealtime();
         mPlayer.prepare(mediaSource);
     }
 
@@ -438,6 +440,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
 
     @Override
     public void onPlayerError(ExoPlaybackException error) {
+        mTubePreparingSince = -1;
         TubePlaybackDiagnostics.error(error.type);
         mTubeBufferTracker.update(false, android.os.SystemClock.elapsedRealtime());
         Log.e(TAG, "onPlayerError: " + error);
@@ -455,6 +458,11 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
             Log.d(TAG, "onPlayerStateChanged: " + TrackSelectorUtil.stateToString(playbackState));
         }
 
+        if (playbackState == Player.STATE_READY && mTubePreparingSince >= 0) {
+            android.util.Log.d("TubeFastStart", "prepare_to_ready_ms=" +
+                    (android.os.SystemClock.elapsedRealtime() - mTubePreparingSince));
+            mTubePreparingSince = -1;
+        }
         boolean isPlayPressed = Player.STATE_READY == playbackState && playWhenReady;
         boolean isPausePressed = Player.STATE_READY == playbackState && !playWhenReady;
         boolean isPlaybackEnded = Player.STATE_ENDED == playbackState && playWhenReady;
@@ -633,6 +641,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     }
 
     private void releasePlayer() {
+        mTubePreparingSince = -1;
         mTubeBufferTracker.update(false, android.os.SystemClock.elapsedRealtime());
         mSabrManifest = null;
 

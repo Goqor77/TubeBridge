@@ -198,8 +198,7 @@ public class MotherActivity extends FragmentActivity {
 
         if (context != null) {
             // NOTE: Use only cached metrics. Because metrics creation involves using WindowManager, which isn't available at this stage.
-            contextWrapper = LocaleContextWrapper.wrap(context, LocaleUpdater.getSavedLocale(context),
-                    com.liskovsoft.smartyoutubetv2.common.utils.TubeMobileDevice.isPhone(context) ? null : sCachedDisplayMetrics);
+            contextWrapper = LocaleContextWrapper.wrap(context, LocaleUpdater.getSavedLocale(context), sCachedDisplayMetrics);
         }
 
         super.attachBaseContext(contextWrapper);
@@ -261,9 +260,7 @@ public class MotherActivity extends FragmentActivity {
     }
 
     private void initDpi() {
-        if (!com.liskovsoft.smartyoutubetv2.common.utils.TubeMobileDevice.isPhone(this)) {
-            getResources().getDisplayMetrics().setTo(getDisplayMetrics(this));
-        }
+        getResources().getDisplayMetrics().setTo(getDisplayMetrics(this));
     }
 
     private DisplayMetrics getDisplayMetrics(Context context) {

@@ -36,6 +36,7 @@ public class VideoLoaderController extends BasePlayerController {
     private SuggestionsController mSuggestionsController;
     private ErrorFixerController mErrorFixerController;
     private Disposable mFormatInfoAction;
+    private volatile long mFormatRequestGeneration;
     private Disposable mTubePreload;
     private String mTubePreloadOwner;
     private boolean mTubePreloadAttempt;
@@ -266,12 +267,24 @@ public class VideoLoaderController extends BasePlayerController {
         ServiceManager service = YouTubeServiceManager.instance();
         service.allowRestrictedVideos(!getGeneralData().isChildModeEnabled());
         MediaItemService mediaItemManager = service.getMediaItemService();
+        final long request = mFormatRequestGeneration;
+        final long started = android.os.SystemClock.elapsedRealtime();
         mFormatInfoAction = mediaItemManager.getFormatInfoObserve(video.videoId)
-                .subscribe(this::processFormatInfo,
-                           error -> {
+                .subscribe(info -> {
+                               if (!isCurrentFormatRequest(request, video)) return;
+                               android.util.Log.d("TubeFastStart", "format_ms=" + (android.os.SystemClock.elapsedRealtime() - started));
+                               processFormatInfo(info);
+                           }, error -> {
+                               if (!isCurrentFormatRequest(request, video)) return;
                                getPlayer().showProgressBar(false);
                                mErrorFixerController.runFormatErrorAction(error);
                            });
+    }
+
+    private boolean isCurrentFormatRequest(long request, Video video) {
+        Video current = getVideo();
+        return request == mFormatRequestGeneration && getPlayer() != null && current != null
+                && java.util.Objects.equals(video.videoId, current.videoId);
     }
 
     private void processFormatInfo(MediaItemFormatInfo formatInfo) {
@@ -398,6 +411,7 @@ public class VideoLoaderController extends BasePlayerController {
     }
 
     private void disposeActions() {
+        ++mFormatRequestGeneration;
         cancelTubePreload();
         MediaServiceManager.instance().disposeActions();
         RxHelper.disposeActions(mFormatInfoAction);
