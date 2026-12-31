@@ -13,6 +13,7 @@ public final class TubeMobileDevice {
 
     public static boolean isPhone(Context context) {
         if (context == null || !"app.tubebridge.tv".equals(context.getPackageName())) return false;
+        if (context.getSharedPreferences("tube_device_mode", Context.MODE_PRIVATE).getBoolean("force_mobile", false)) return true;
         PackageManager pm = context.getPackageManager();
         Configuration cfg = context.getResources().getConfiguration();
         UiModeManager manager = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);

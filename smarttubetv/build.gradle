@@ -169,8 +169,8 @@ android {
         }
         stfdroid {
             applicationId "app.tubebridge.tv"
-            versionName "1.0.3"
-            versionCode 22
+            versionName "1.0.4"
+            versionCode 23
             minSdkVersion 21
             targetSdkVersion project.properties.compileSdkVersion
 

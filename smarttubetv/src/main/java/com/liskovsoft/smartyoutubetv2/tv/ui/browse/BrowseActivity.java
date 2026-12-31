@@ -16,8 +16,8 @@ public class BrowseActivity extends LeanbackActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         boolean mobile = TubeMobileDevice.isPhone(this);
+        super.onCreate(mobile ? null : savedInstanceState);
         android.util.Log.i("TubeMobile", "BrowseActivity layout=" + (mobile ? "MOBILE" : "TV"));
         if (mobile) {
             mMobile = new MobileBrowseView(this);
@@ -36,6 +36,10 @@ public class BrowseActivity extends LeanbackActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if ((mMobile != null) != TubeMobileDevice.isPhone(this)) {
+            recreate();
+            return;
+        }
         if (mMobile != null) {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
             getWindow().getDecorView().setSystemUiVisibility(0);
