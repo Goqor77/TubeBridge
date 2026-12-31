@@ -17,7 +17,9 @@ public class BrowseActivity extends LeanbackActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (TubeMobileDevice.isPhone(this)) {
+        boolean mobile = TubeMobileDevice.isPhone(this);
+        android.util.Log.i("TubeMobile", "BrowseActivity layout=" + (mobile ? "MOBILE" : "TV"));
+        if (mobile) {
             mMobile = new MobileBrowseView(this);
             setContentView(mMobile);
             mMobile.initialize();
