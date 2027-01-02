@@ -211,6 +211,7 @@ public class VideoCardPresenter extends LongClickPresenter {
                 .placeholder(mTubeCardStyle ? R.drawable.tube_thumbnail_base : R.drawable.card_placeholder)
                 // improve image compression on low end devices
                 .override(mWidth, mHeight)
+                .priority(cardView.hasFocus() ? com.bumptech.glide.Priority.IMMEDIATE : cardView.isShown() ? com.bumptech.glide.Priority.NORMAL : com.bumptech.glide.Priority.LOW)
                 // com.liskovsoft.smartyoutubetv2.tv.util.CacheGlideModule
                 // Cache makes app crashing on old android versions
                 .diskCacheStrategy(VERSION.SDK_INT > 21 ? DiskCacheStrategy.ALL : DiskCacheStrategy.NONE)

@@ -340,6 +340,7 @@ public class VideoStateController extends BasePlayerController {
         // Oops. Error happens while playing (network lost etc).
         if (getPlayer().getPositionMs() > 1_000) {
             saveState();
+            saveTubeCheckpoint();
         }
     }
 

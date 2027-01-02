@@ -11,17 +11,29 @@ public final class TubeMemoryGuard {
     private TubeMemoryGuard() {}
     public static void onTrim(int level) { if (TubeRuntimePolicy.memoryPressure(level)) onLowMemory(); }
     public static void onLowMemory() { lastPressure = SystemClock.elapsedRealtime(); }
-    public static boolean constrained(Context context) {
+    /** Cheap pressure check usable on playback threads without a system service query. */
+    public static boolean immediatePressure() {
         if (TubeRuntimePolicy.recentlyPressured(SystemClock.elapsedRealtime(), lastPressure)) return true;
+        Runtime r = Runtime.getRuntime();
+        long freeHeap = r.maxMemory() - (r.totalMemory() - r.freeMemory());
+        return freeHeap < 24 * TubePerformancePolicy.MIB;
+    }
+    /** Reuse a fresh caller-owned memory snapshot instead of querying ActivityManager again. */
+    public static boolean constrained(ActivityManager am, ActivityManager.MemoryInfo info) {
+        if (am == null || info == null || immediatePressure()) return true;
+        try {
+            return TubePerformancePolicy.constrained(info.lowMemory ||
+                    (Build.VERSION.SDK_INT >= 19 && am.isLowRamDevice()), info.totalMem, info.availMem,
+                    Build.VERSION.SDK_INT >= 23 && !android.os.Process.is64Bit());
+        } catch (RuntimeException e) { return true; }
+    }
+    public static boolean constrained(Context context) {
+        if (immediatePressure()) return true;
         try {
             ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             if (am == null) return true;
             ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo(); am.getMemoryInfo(info);
-            Runtime r = Runtime.getRuntime();
-            long freeHeap = r.maxMemory() - (r.totalMemory() - r.freeMemory());
-            return freeHeap < 24 * TubePerformancePolicy.MIB || TubePerformancePolicy.constrained(
-                info.lowMemory || (Build.VERSION.SDK_INT >= 19 && am.isLowRamDevice()), info.totalMem, info.availMem,
-                Build.VERSION.SDK_INT >= 23 && !android.os.Process.is64Bit());
+            return constrained(am, info);
         } catch (RuntimeException e) { return true; }
     }
 }

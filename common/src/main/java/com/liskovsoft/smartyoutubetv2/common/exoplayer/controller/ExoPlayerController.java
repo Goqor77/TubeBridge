@@ -66,8 +66,32 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     private VolumeBooster mVolumeBooster;
     private boolean mIsEnded;
     private long mTubePreparingSince = -1;
+    private long mTubeFirstFrameSince = -1;
+    private boolean mTubeReady, mTubeRebuffering;
+    private Object tubeNetwork() {
+        if (android.os.Build.VERSION.SDK_INT < 23) return null;
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
+            return cm == null ? null : cm.getActiveNetwork();
+        } catch (RuntimeException ignored) { return null; }
+    }
     private final TubePlaybackDiagnostics.BufferTracker mTubeBufferTracker = new TubePlaybackDiagnostics.BufferTracker();
     private final AnalyticsListener mTubeAnalytics = new AnalyticsListener() {
+        @Override
+        public void onBandwidthEstimate(EventTime eventTime, int loadMs, long bytes, long estimate) {
+            // Avoid system service lookups for samples that would be discarded anyway.
+            if (!com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.usableBandwidthSample(loadMs, bytes, estimate)) return;
+            com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.bandwidth(tubeNetwork(), android.os.SystemClock.elapsedRealtime(), loadMs, bytes, estimate);
+        }
+        @Override
+        public void onRenderedFirstFrame(EventTime eventTime, android.view.Surface surface) {
+            if (mTubeFirstFrameSince >= 0) {
+                long ms = android.os.SystemClock.elapsedRealtime() - mTubeFirstFrameSince;
+                com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.firstFrame(ms);
+                android.util.Log.d("TubeSpeed", "prepare_to_first_frame_ms=" + ms);
+                mTubeFirstFrameSince = -1;
+            }
+        }
         @Override
         public void onDroppedVideoFrames(EventTime eventTime, int droppedFrames, long elapsedMs) {
             TubePlaybackDiagnostics.dropped(droppedFrames);
@@ -217,6 +241,9 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         mSabrManifest = mediaSource instanceof SabrMediaSource ? ((SabrMediaSource) mediaSource).getManifest() : null;
         applyTubeAudioOptions();
         mTubePreparingSince = android.os.SystemClock.elapsedRealtime();
+        mTubeFirstFrameSince = mTubePreparingSince;
+        mTubeReady = false;
+        mTubeRebuffering = false;
         mPlayer.prepare(mediaSource);
     }
 
@@ -441,6 +468,9 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     @Override
     public void onPlayerError(ExoPlaybackException error) {
         mTubePreparingSince = -1;
+        mTubeFirstFrameSince = -1;
+        mTubeReady = false;
+        mTubeRebuffering = false;
         TubePlaybackDiagnostics.error(error.type);
         mTubeBufferTracker.update(false, android.os.SystemClock.elapsedRealtime());
         Log.e(TAG, "onPlayerError: " + error);
@@ -459,14 +489,24 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         }
 
         if (playbackState == Player.STATE_READY && mTubePreparingSince >= 0) {
-            android.util.Log.d("TubeFastStart", "prepare_to_ready_ms=" +
-                    (android.os.SystemClock.elapsedRealtime() - mTubePreparingSince));
+            long ms = android.os.SystemClock.elapsedRealtime() - mTubePreparingSince;
+            android.util.Log.d("TubeFastStart", "prepare_to_ready_ms=" + ms);
+            com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.ready(ms);
+            android.util.Log.d("TubeTurbo", "ready_median_ms=" + com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.medianReady()
+                    + " samples=" + com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.samples()
+                    + " freeze_recoveries=" + com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.freezeRecoveries()
+                    + " decoder_recoveries=" + com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.decoderRecoveries());
             mTubePreparingSince = -1;
+            mTubeReady = true;
         }
         boolean isPlayPressed = Player.STATE_READY == playbackState && playWhenReady;
         boolean isPausePressed = Player.STATE_READY == playbackState && !playWhenReady;
         boolean isPlaybackEnded = Player.STATE_ENDED == playbackState && playWhenReady;
         boolean isBuffering = Player.STATE_BUFFERING == playbackState && playWhenReady;
+        if (mTubeReady && isBuffering && !mTubeRebuffering) {
+            com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.rebuffer(tubeNetwork(), android.os.SystemClock.elapsedRealtime());
+        }
+        mTubeRebuffering = isBuffering;
         mTubeBufferTracker.update(isBuffering, android.os.SystemClock.elapsedRealtime());
 
         // Fix chapters (seek and play) after playback ends
@@ -642,6 +682,9 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
 
     private void releasePlayer() {
         mTubePreparingSince = -1;
+        mTubeFirstFrameSince = -1;
+        mTubeReady = false;
+        mTubeRebuffering = false;
         mTubeBufferTracker.update(false, android.os.SystemClock.elapsedRealtime());
         mSabrManifest = null;
 

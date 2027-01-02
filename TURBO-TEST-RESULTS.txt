@@ -1,0 +1,12 @@
+PASS: 18 diagnostics checks
+PASS: 61 fast-start policy checks
+PASS: 20 next policy checks
+PASS: 29 performance policy checks
+PASS: 19 checks
+PASS: 50 runtime policy checks
+PASS: 715 speed policy checks
+PASS: 35 system policy checks
+PASS: 485 turbo policy checks
+70 checks passed
+PASS 21 update policy checks
+PASS: parsed 24 Java files

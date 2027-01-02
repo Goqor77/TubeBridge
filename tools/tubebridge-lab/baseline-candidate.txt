@@ -1,0 +1,5 @@
+HSPLcom/liskovsoft/smartyoutubetv2/common/app/presenters/SplashPresenter;->onViewInitialized()V
+HSPLcom/liskovsoft/smartyoutubetv2/common/app/presenters/SplashPresenter;->instance(Landroid/content/Context;)Lcom/liskovsoft/smartyoutubetv2/common/app/presenters/SplashPresenter;
+HSPLcom/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter;->onViewInitialized()V
+HSPLcom/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter;->instance(Landroid/content/Context;)Lcom/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter;
+HPLcom/liskovsoft/smartyoutubetv2/common/exoplayer/other/ExoPlayerInitializer;->createPlayer(Landroid/content/Context;Lcom/google/android/exoplayer2/DefaultRenderersFactory;Lcom/google/android/exoplayer2/trackselection/DefaultTrackSelector;)Lcom/google/android/exoplayer2/SimpleExoPlayer;

@@ -2,7 +2,7 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 
 /** Pure policy helpers; independent of Android for regression tests. */
 public final class TubePlaybackPolicy {
-    public static final long CHECKPOINT_MS = 30_000L;
+    public static final long CHECKPOINT_MS = 20_000L;
     public static final long RETRY_POLL_MS = 5_000L;
     public static final long MAX_RECONNECT_MS = 120_000L;
     public static final long MIN_SEEK_REPEAT_MS = 350L;

@@ -38,11 +38,16 @@ public final class TubeSystemEngine {
     public static synchronized boolean restore(Context c){try{String raw=get(c,"backup");if(raw==null||raw.isEmpty()||raw.length()>4096)return false;JSONObject j=new JSONObject(raw);for(String key:BACKUP){String v=j.optString(key,"");if("true".equals(v)||"false".equals(v))AppPrefs.instance(c).setProfileData("tube_playback_"+key,v);}put(c,"profile",TubeSystemPolicy.profile(j.optString("profile")));return true;}catch(Exception e){return false;}}
     public static int repairPlayback(Context c){int repaired=0;for(String key:BACKUP){String raw=AppPrefs.instance(c).getProfileData("tube_playback_"+key);if(raw!=null&&!raw.isEmpty()&&!"true".equals(raw)&&!"false".equals(raw)){AppPrefs.instance(c).setProfileData("tube_playback_"+key,Boolean.toString(DEFAULT_ON.contains(key)));repaired++;}}String profile=get(c,"profile");if(profile!=null&&!profile.isEmpty()&&!profile.equals(TubeSystemPolicy.profile(profile))){put(c,"profile",TubeSystemPolicy.profile(profile));repaired++;}return repaired;}
     public static void autoBackup(Context c){if(flag(c,"auto_backup",false))backup(c);}
+    private static String timing(long ms){return ms<0?"n/a":Long.toString(ms);}
     public static synchronized void appendDiagnostics(Context c,List<String> lines){
         lines.add("Device profile: "+requested(c)+" / "+effective(c,TubeMemoryGuard.constrained(c)));
         lines.add("Crash Guard safe mode: "+safe(c));
         lines.add("Recent recorded crashes: "+health(c).getInt("crashes",0));
         lines.add("App PSS MiB: "+Debug.getPss()/1024);
+        lines.add("Format request ms: "+timing(TubeSpeedStats.lastFormat()));
+        lines.add("Prepare to READY ms: "+timing(TubeSpeedStats.lastReady()));
+        lines.add("Mean READY ms (up to 10, n="+TubeSpeedStats.samples()+"): "+timing(TubeSpeedStats.averageReady()));
+        lines.add("Prepare to first frame ms: "+timing(TubeSpeedStats.lastFirstFrame()));
         lines.add("Free storage MiB: "+free(c)/TubeSystemPolicy.MIB);
         long now=SystemClock.elapsedRealtime(),rx=TrafficStats.getUidRxBytes(Process.myUid()),cpu=Process.getElapsedCpuTime();
         long rate=TubeSystemPolicy.rate(lastRx,rx,now-lastTime),cpuRate=TubeSystemPolicy.rate(lastCpu,cpu,now-lastTime);

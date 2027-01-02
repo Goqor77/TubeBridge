@@ -313,7 +313,22 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
     @Override
     public void selectItem(Video item) {
-        // NOP
+        if (item == null || item.videoId == null || mRowsAdapter == null || getVerticalGridView() == null) return;
+        for (int rowIndex = 0; rowIndex < mRowsAdapter.size(); rowIndex++) {
+            Object row = mRowsAdapter.get(rowIndex);
+            if (!(row instanceof ListRow)) continue;
+            androidx.leanback.widget.ObjectAdapter adapter = ((ListRow) row).getAdapter();
+            for (int index = 0; index < adapter.size(); index++) {
+                Object entry = adapter.get(index);
+                if (!(entry instanceof Video)) continue;
+                Video candidate = (Video) entry;
+                if (!item.videoId.equals(candidate.videoId) || (item.getGroup() != null && candidate.getGroup() != null && item.getGroup().getId() != candidate.getGroup().getId())) continue;
+                ListRowPresenter.SelectItemViewHolderTask task = new ListRowPresenter.SelectItemViewHolderTask(index);
+                task.setSmoothScroll(false);
+                setSelectedPosition(rowIndex, false, task);
+                return;
+            }
+        }
     }
 
     /**

@@ -76,6 +76,8 @@ public class ExoMediaSourceFactory {
     private SabrSessionRefresher.Listener mStreamsRefreshListener;
     private DataSource.Factory mMediaDataSourceFactory;
     private DataSource.Factory mSabrMediaDataSourceFactory;
+    private OkHttpClient mTubeBaseClient, mTubeTimeoutClient;
+    private int mTubeReadTimeout;
 
     /**
      * At the process start, before any video's formats are fetched: a live stream whose formats have no URLs is asked its head over
@@ -309,7 +311,12 @@ public class ExoMediaSourceFactory {
     private HttpDataSource.Factory buildOkHttpDataSourceFactory(DefaultBandwidthMeter bandwidthMeter, int readTimeoutMs) {
         OkHttpClient client = OkHttpManager.instance().getClient();
         if (readTimeoutMs != client.readTimeoutMillis()) {
-            client = client.newBuilder().readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS).build(); // shares the connection pool
+            if (mTubeBaseClient != client || mTubeTimeoutClient == null || mTubeReadTimeout != readTimeoutMs) {
+                mTubeBaseClient = client;
+                mTubeReadTimeout = readTimeoutMs;
+                mTubeTimeoutClient = client.newBuilder().readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS).build(); // shared pool
+            }
+            client = mTubeTimeoutClient;
         }
         OkHttpDataSourceFactory dataSourceFactory = new OkHttpDataSourceFactory(client, USER_AGENT,
                 bandwidthMeter);
@@ -396,6 +403,7 @@ public class ExoMediaSourceFactory {
     public void release() {
         mMediaDataSourceFactory = null;
         mSabrMediaDataSourceFactory = null;
+        mTubeBaseClient = mTubeTimeoutClient = null;
     }
 
     @NonNull

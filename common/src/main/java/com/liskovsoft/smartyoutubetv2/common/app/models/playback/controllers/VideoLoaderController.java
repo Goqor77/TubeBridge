@@ -36,10 +36,12 @@ public class VideoLoaderController extends BasePlayerController {
     private SuggestionsController mSuggestionsController;
     private ErrorFixerController mErrorFixerController;
     private Disposable mFormatInfoAction;
-    private volatile long mFormatRequestGeneration;
+    private final com.liskovsoft.smartyoutubetv2.common.utils.TubeRequestEpoch mFormatEpoch =
+            new com.liskovsoft.smartyoutubetv2.common.utils.TubeRequestEpoch();
     private Disposable mTubePreload;
     private String mTubePreloadOwner;
     private boolean mTubePreloadAttempt;
+    private boolean mTubePreloadForeground = true;
     private final Runnable mReloadVideo = () -> {
         getMainController().onNewVideo(getVideo());
     };
@@ -81,8 +83,10 @@ public class VideoLoaderController extends BasePlayerController {
             return;
         }
 
+        mFormatEpoch.invalidate();
+        Utils.removeCallbacks(mShowProgressBar);
+        cancelTubePreload();
         if (!java.util.Objects.equals(mTubePreloadOwner, item.videoId)) {
-            cancelTubePreload();
             mTubePreloadOwner = item.videoId;
             mTubePreloadAttempt = false;
         }
@@ -261,18 +265,20 @@ public class VideoLoaderController extends BasePlayerController {
 
         // Fix no progress on next video (the engine may still buffering a bit)
         //getPlayer().showProgressBar(true);
-        Utils.post(mShowProgressBar);
         disposeActions();
+        Utils.post(mShowProgressBar);
 
         ServiceManager service = YouTubeServiceManager.instance();
         service.allowRestrictedVideos(!getGeneralData().isChildModeEnabled());
         MediaItemService mediaItemManager = service.getMediaItemService();
-        final long request = mFormatRequestGeneration;
+        final long request = mFormatEpoch.token();
         final long started = android.os.SystemClock.elapsedRealtime();
         mFormatInfoAction = mediaItemManager.getFormatInfoObserve(video.videoId)
                 .subscribe(info -> {
                                if (!isCurrentFormatRequest(request, video)) return;
-                               android.util.Log.d("TubeFastStart", "format_ms=" + (android.os.SystemClock.elapsedRealtime() - started));
+                               long ms = android.os.SystemClock.elapsedRealtime() - started;
+                               android.util.Log.d("TubeFastStart", "format_ms=" + ms);
+                               com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.format(ms);
                                processFormatInfo(info);
                            }, error -> {
                                if (!isCurrentFormatRequest(request, video)) return;
@@ -283,7 +289,7 @@ public class VideoLoaderController extends BasePlayerController {
 
     private boolean isCurrentFormatRequest(long request, Video video) {
         Video current = getVideo();
-        return request == mFormatRequestGeneration && getPlayer() != null && current != null
+        return mFormatEpoch.current(request) && getPlayer() != null && current != null
                 && java.util.Objects.equals(video.videoId, current.videoId);
     }
 
@@ -411,7 +417,8 @@ public class VideoLoaderController extends BasePlayerController {
     }
 
     private void disposeActions() {
-        ++mFormatRequestGeneration;
+        mFormatEpoch.invalidate();
+        Utils.removeCallbacks(mShowProgressBar);
         cancelTubePreload();
         MediaServiceManager.instance().disposeActions();
         RxHelper.disposeActions(mFormatInfoAction);
@@ -649,12 +656,17 @@ public class VideoLoaderController extends BasePlayerController {
 
     @Override public void onTickle() { preloadNextVideoIfNeeded(); }
     @Override public void onPause() { cancelTubePreload(); }
-    @Override public void onViewPaused() { cancelTubePreload(); }
+    @Override public void onViewPaused() { mTubePreloadForeground = false; cancelTubePreload(); }
+    @Override public void onViewResumed() { mTubePreloadForeground = true; }
     @Override public void onBuffering() { cancelTubePreload(); }
     @Override public void onFinish() { cancelTubePreload(); mTubePreloadOwner = null; mTubePreloadAttempt = false; }
     private void cancelTubePreload() { RxHelper.disposeActions(mTubePreload); mTubePreload = null; }
+    private boolean tubePreloadCandidate(Video next) {
+        Video current = getVideo();
+        return current != null && next != null && next.videoId != null && !next.isLive && !next.isShorts && !next.incognito && !next.videoId.equals(current.videoId);
+    }
     private void preloadNextVideoIfNeeded() {
-        if (mTubePreloadAttempt || isEmbedPlayer() || getPlayer() == null || getVideo() == null || getVideo().isLive ||
+        if (!mTubePreloadForeground || mTubePreloadAttempt || isEmbedPlayer() || getPlayer() == null || getVideo() == null || getVideo().isLive ||
                 getVideo().isShorts || getVideo().incognito || getGeneralData().isChildModeEnabled() || getMainUIData().isLiteMode() ||
                 !com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.enabled(getContext(), com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.PRELOAD, false)) return;
         VideoStateController state = getController(VideoStateController.class);
@@ -662,13 +674,19 @@ public class VideoLoaderController extends BasePlayerController {
         int mode = getPlaybackMode();
         if (mode != PlayerConstants.PLAYBACK_MODE_ALL && mode != PlayerConstants.PLAYBACK_MODE_LIST) return;
         try {
+            if (android.os.Build.VERSION.SDK_INT < 23 || !com.liskovsoft.smartyoutubetv2.common.utils.TubeNextPolicy.preloadWindow(
+                    getPlayer().getDurationMs(), getPlayer().getPositionMs(), getPlayer().isPlaying())) return;
+            if (com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.immediatePressure()) return;
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
-            if (cm == null || android.os.Build.VERSION.SDK_INT < 23) return;
+            if (cm == null) return;
             android.net.NetworkCapabilities cap = cm.getNetworkCapabilities(cm.getActiveNetwork());
-            boolean metered = cm.isActiveNetworkMetered() || cap == null || !cap.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
-            if (!com.liskovsoft.smartyoutubetv2.common.utils.TubeNextPolicy.preload(getPlayer().getDurationMs(), getPlayer().getPositionMs(), getPlayer().isPlaying(), com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(getContext()), metered)) return;
+            if (cap == null || !cap.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) || cm.isActiveNetworkMetered()) return;
+            if (com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(getContext())) return;
+            // Recheck the time window after the system queries; never preload outside it.
+            if (!com.liskovsoft.smartyoutubetv2.common.utils.TubeNextPolicy.preloadWindow(
+                    getPlayer().getDurationMs(), getPlayer().getPositionMs(), getPlayer().isPlaying())) return;
             Video next = mSuggestionsController.getNext();
-            if (next == null || next.videoId == null || next.isLive || next.isShorts || next.incognito || next.videoId.equals(getVideo().videoId)) return;
+            if (!tubePreloadCandidate(next)) return;
             mTubePreloadAttempt = true;
             // Fetch format metadata only. No second decoder or media segment download.
             mTubePreload = MediaServiceManager.getFormatInfoObserve(next.videoId).take(1).subscribe(info -> {}, error -> {});

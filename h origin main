@@ -1,0 +1,44 @@
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/ErrorFixerController.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoLoaderController.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoStateController.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/SplashPresenter.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/exoplayer/ExoMediaSourceFactory.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/exoplayer/controller/ExoPlayerController.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/exoplayer/other/ExoPlayerInitializer.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/utils/TubeCachePolicy.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/utils/TubeFastStartPolicy.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/utils/TubeMemoryGuard.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/utils/TubeNextPolicy.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/utils/TubePlaybackPolicy.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/utils/TubeRuntimePolicy.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'common/src/main/java/com/liskovsoft/smartyoutubetv2/common/utils/TubeSystemEngine.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'smarttubetv/build.gradle', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'smarttubetv/src/main/java/com/liskovsoft/smartyoutubetv2/tv/presenter/VideoCardPresenter.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'smarttubetv/src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/browse/video/MultipleRowsFragment.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'smarttubetv/src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/mod/leanback/headers/ExtendedHeadersSupportFragment.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'smarttubetv/src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/GlideCachingModule.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tools/tubebridge-tests/UltimatePolicyTest.java', LF will be replaced by CRLF the next time Git touches it
+ .../playback/controllers/ErrorFixerController.java |   76 [32m+[m[31m-[m
+ .../controllers/VideoLoaderController.java         |   44 [32m+[m[31m-[m
+ .../playback/controllers/VideoStateController.java |    1 [32m+[m
+ .../common/app/presenters/BrowsePresenter.java     |   54 [32m+[m[31m-[m
+ .../common/app/presenters/SearchPresenter.java     |   24 [32m+[m[31m-[m
+ .../common/app/presenters/SplashPresenter.java     |   16 [32m+[m[31m-[m
+ .../common/exoplayer/ExoMediaSourceFactory.java    | 1012 [32m++++++++++[m[31m----------[m
+ .../exoplayer/controller/ExoPlayerController.java  |   47 [32m+[m[31m-[m
+ .../exoplayer/other/ExoPlayerInitializer.java      |   32 [32m+[m[31m-[m
+ .../common/utils/TubeCachePolicy.java              |    9 [32m+[m[31m-[m
+ .../common/utils/TubeFastStartPolicy.java          |    9 [32m+[m[31m-[m
+ .../common/utils/TubeMemoryGuard.java              |   24 [32m+[m[31m-[m
+ .../common/utils/TubeNextPolicy.java               |    6 [32m+[m[31m-[m
+ .../common/utils/TubePlaybackPolicy.java           |    2 [32m+[m[31m-[m
+ .../common/utils/TubeRuntimePolicy.java            |   17 [32m+[m[31m-[m
+ .../common/utils/TubeSystemEngine.java             |    5 [32m+[m
+ smarttubetv/build.gradle                           |   17 [32m+[m[31m-[m
+ .../tv/presenter/VideoCardPresenter.java           |    1 [32m+[m
+ .../tv/ui/browse/video/MultipleRowsFragment.java   |   17 [32m+[m[31m-[m
+ .../headers/ExtendedHeadersSupportFragment.java    |    2 [32m+[m
+ .../tv/util/GlideCachingModule.java                |   12 [32m+[m[31m-[m
+ tools/tubebridge-tests/UltimatePolicyTest.java     |    2 [32m+[m[31m-[m
+ 22 files changed, 843 insertions(+), 586 deletions(-)

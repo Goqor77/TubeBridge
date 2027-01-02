@@ -74,6 +74,43 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final Runnable mRefreshSection = this::refresh;
     private BrowseSection mCurrentSection;
     private Video mCurrentVideo;
+    private Disposable mTubeWarmAction;
+    private boolean mTubeBrowseActive;
+    private long mTubeLastWarm = -1;
+    private final Runnable mTubeWarm = this::warmFocusedVideo;
+
+    private void cancelTubeWarm() {
+        Utils.removeCallbacks(mTubeWarm);
+        RxHelper.disposeActions(mTubeWarmAction);
+        mTubeWarmAction = null;
+    }
+    private void warmFocusedVideo() {
+        Video video = mCurrentVideo;
+        Context context = getContext();
+        if (!mTubeBrowseActive || context == null || getView() == null || !inForeground() || !isHomeSection() ||
+                hasPendingActions() || video == null || video.incognito || video.isLive || video.isLiveEnd || video.isUpcoming || video.isShorts ||
+                !com.liskovsoft.smartyoutubetv2.common.utils.TubeRuntimePolicy.videoId(video.videoId) ||
+                getGeneralData().isChildModeEnabled() || getGeneralData().getHistoryState() == com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.HISTORY_DISABLED ||
+                AccountsData.instance(context).getAccountPassword() != null || getMainUIData().isLiteMode() ||
+                getMainUIData().getEffectiveCardPreviewType() != MainUIData.CARD_PREVIEW_DISABLED ||
+                !com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.enabled(context, com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.PRELOAD, false)) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (mTubeLastWarm >= 0 && now-mTubeLastWarm < 15000) return;
+        if (android.os.Build.VERSION.SDK_INT < 23 ||
+                com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.immediatePressure()) return;
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.Network net = cm == null ? null : cm.getActiveNetwork();
+            android.net.NetworkCapabilities cap = net == null ? null : cm.getNetworkCapabilities(net);
+            boolean eligible = cap != null && cap.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) && !cm.isActiveNetworkMetered();
+            // No RAM service query if the network or measured throughput already forbids warming.
+            if (!eligible || com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.bandwidth(net, now) < 10000000L) return;
+            if (com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(context)) return;
+            mTubeLastWarm = now;
+            // Upstream format cache only; never retain signed URLs in a second application cache.
+            mTubeWarmAction = MediaServiceManager.getFormatInfoObserve(video.videoId).take(1).subscribe(info -> {}, error -> {});
+        } catch (RuntimeException ignored) { }
+    }
     private long mLastUpdateTimeMs = -1;
     private int mBootSectionIndex;
     private int mBootstrapSectionId = -1;
@@ -130,6 +167,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onViewPaused() {
+        mTubeBrowseActive = false; cancelTubeWarm();
         super.onViewPaused();
 
         saveSelectedItems();
@@ -137,6 +175,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onViewResumed() {
+        mTubeBrowseActive = true;
         super.onViewResumed();
 
         refreshIfNeeded();
@@ -405,6 +444,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onViewDestroyed() {
+        mTubeBrowseActive = false; cancelTubeWarm();
         super.onViewDestroyed();
         disposeActions();
         saveSelectedItems();
@@ -424,11 +464,21 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             }
         }
 
-        mCurrentVideo = item;
+        if (mCurrentVideo != item) {
+            cancelTubeWarm();
+            mCurrentVideo = item;
+            if (mTubeBrowseActive && item != null && isHomeSection() && getContext() != null &&
+                    !getMainUIData().isLiteMode() &&
+                    com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.enabled(getContext(),
+                            com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions.PRELOAD, false)) {
+                Utils.postDelayed(mTubeWarm, 1200);
+            }
+        }
     }
 
     @Override
     public void onVideoItemClicked(Video item) {
+        cancelTubeWarm();
         if (getContext() == null) {
             return;
         }
@@ -490,6 +540,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onSectionFocused(int sectionId) {
+        cancelTubeWarm();
         saveSelectedItems(); // save previous state
         mCurrentSection = findSectionById(sectionId);
         mCurrentVideo = null; // fast scroll through the sections (fix empty selected item)
@@ -1136,6 +1187,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onAccountChanged(Account account) {
+        cancelTubeWarm(); mCurrentVideo = null;
         Log.d(TAG, "On account changed");
 
         if (getView() == null) {

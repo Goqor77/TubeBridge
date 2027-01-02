@@ -1,0 +1,19 @@
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+3 warnings
+PASS: 52330 Ultra policy checks
+Synthetic 30-minute scenario: guard opportunities 1800 -> 38 (97.89% fewer). Not device timing.
+test_30hz (test_frame_stats.Test.test_30hz) ... ok
+test_columns (test_frame_stats.Test.test_columns) ... ok
+test_dup (test_frame_stats.Test.test_dup) ... ok
+test_empty (test_frame_stats.Test.test_empty) ... ok
+test_invalid (test_frame_stats.Test.test_invalid) ... ok
+test_refresh (test_frame_stats.Test.test_refresh) ... ok
+test_summary (test_frame_stats.Test.test_summary) ... ok
+test_windows (test_frame_stats.Test.test_windows) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK

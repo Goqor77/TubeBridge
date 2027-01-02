@@ -36,6 +36,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private Disposable mScrollAction;
     private Disposable mLoadAction;
     private String mSearchText;
+    private final com.liskovsoft.smartyoutubetv2.common.utils.TubeSearchSession mTubeSearch = new com.liskovsoft.smartyoutubetv2.common.utils.TubeSearchSession();
     private boolean mIsVoice;
     private boolean mStartPlay;
     private int mUploadDateOptions;
@@ -171,33 +172,47 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private void loadSearchResult(String searchText) {
         Log.d(TAG, "Start search for '%s'", searchText);
 
+        final SearchView view = getView();
+        if (view == null) return;
+        final int filters = mUploadDateOptions | mDurationOptions | mTypeOptions | mFeatureOptions | mSortingOptions;
+        final com.liskovsoft.mediaserviceinterfaces.oauth.Account account = MediaServiceManager.instance().getSelectedAccount();
+        final boolean childMode = getGeneralData().isChildModeEnabled();
+        if (!mStartPlay && RxHelper.isAnyActionRunning(mLoadAction) &&
+                mTubeSearch.matches(view, searchText, filters, childMode, account)) return;
         disposeActions();
+        final long generation = mTubeSearch.begin(view, searchText, filters, childMode, account);
         getView().showProgressBar(true);
 
         ContentService contentService = getContentService();
 
         getView().clearSearch();
 
-        mLoadAction = contentService.getSearchObserve(searchText,
-                mUploadDateOptions | mDurationOptions | mTypeOptions | mFeatureOptions | mSortingOptions)
+        mLoadAction = contentService.getSearchObserve(searchText, filters)
                 .subscribe(
                         mediaGroups -> {
+                            if (!mTubeSearch.current(generation, view) || getView() != view ||
+                                    childMode != getGeneralData().isChildModeEnabled()) return;
                             Log.d(TAG, "Receiving results for '%s'", searchText);
                             for (MediaGroup mediaGroup : mediaGroups) {
+                                if (!mTubeSearch.current(generation, view) || getView() != view ||
+                                        childMode != getGeneralData().isChildModeEnabled()) return;
                                 VideoGroup group = VideoGroup.from(mediaGroup);
                                 startPlayFirstVideo(group);
-                                getView().updateSearch(group);
+                                if (!mTubeSearch.current(generation, view) || getView() != view) return;
+                                view.updateSearch(group);
+                                if (!mTubeSearch.current(generation, view) || getView() != view) return;
                                 mBrowseProcessor.process(group);
                             }
                         },
                         error -> {
+                            if (!mTubeSearch.current(generation, view) || getView() != view) return;
                             Log.e(TAG, "loadSearchData error: %s", error.getMessage());
                             if (getView() != null) {
                                 getView().showProgressBar(false);
                             }
                         },
                         () -> {
-                            if (getView() != null) {
+                            if (mTubeSearch.current(generation, view) && getView() == view) {
                                 getView().showProgressBar(false);
                             }
                         }
@@ -307,6 +322,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     public void disposeActions() {
+        mTubeSearch.invalidate();
         RxHelper.disposeActions(mLoadAction, mScrollAction);
         if (getView() != null) {
             getView().showProgressBar(false);

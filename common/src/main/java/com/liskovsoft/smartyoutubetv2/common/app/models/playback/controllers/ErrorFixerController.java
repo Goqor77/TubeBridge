@@ -43,6 +43,39 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private final TubePerformancePolicy.RetryBudget mTubeRetryBudget = new TubePerformancePolicy.RetryBudget();
     private String mTubeIncidentVideo;
     private int mTubeQualityChanges;
+    private final com.liskovsoft.smartyoutubetv2.common.utils.TubeTurboPolicy.Freeze mTubeFreeze = new com.liskovsoft.smartyoutubetv2.common.utils.TubeTurboPolicy.Freeze();
+    private boolean mTubeForeground = true;
+    private final Runnable mTubeFreezePoll = this::pollTubeFreeze;
+    private void stopTubeFreeze() { Utils.removeCallbacks(mTubeFreezePoll); mTubeFreeze.reset(false); }
+    private void scheduleTubeFreeze() {
+        Utils.removeCallbacks(mTubeFreezePoll);
+        Video video = getVideo();
+        if (mTubeForeground && video != null && !video.isLive && !video.isLiveEnd && !video.isUpcoming && !isEmbedPlayer() &&
+                getPlayer() != null && getPlayer().getPlayWhenReady() && getPlayer().isPlaying() &&
+                TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.RECONNECT, true) && !getPlayerTweaksData().isNetworkErrorFixingDisabled())
+            Utils.postDelayed(mTubeFreezePoll, 3000);
+    }
+    private void pollTubeFreeze() {
+        if (!checkTubeFreeze()) scheduleTubeFreeze();
+    }
+    @Override public void onViewPaused() { mTubeForeground = false; stopTubeFreeze(); }
+    @Override public void onViewResumed() { mTubeForeground = true; stopTubeFreeze(); scheduleTubeFreeze(); }
+    private boolean checkTubeFreeze() {
+        Video video = getVideo();
+        boolean eligible = mTubeForeground && video != null && video.videoId != null && !video.isLive && !video.isLiveEnd && !video.isUpcoming && !isEmbedPlayer() &&
+                getPlayer() != null && getPlayer().isEngineInitialized() && getPlayer().getPlayWhenReady() && getPlayer().isPlaying() &&
+                !mBufferingDetector.isBuffering() && !isVideoNearEnd() && !isKnownDisconnected() && mTubeOfflineVideo == null &&
+                mVideoLoaderController != null && TubePlaybackOptions.enabled(getContext(), TubePlaybackOptions.RECONNECT, true) &&
+                !getPlayerTweaksData().isNetworkErrorFixingDisabled();
+        long position = eligible ? getPlayer().getPositionMs() : -1;
+        if (!mTubeFreeze.sample(eligible, position, SystemClock.elapsedRealtime())) return false;
+        if (!allowTubeRetry()) return true;
+        com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.freezeRecovery();
+        android.util.Log.i("TubeTurbo", "freeze_recovery");
+        mVideoLoaderController.cancelTubeRecovery();
+        mVideoLoaderController.reloadVideo();
+        return true;
+    }
     private boolean mTubeCodecAttempt;
     private long mTubeLastQualityChange = -60000;
     private String mTubeOfflineVideo;
@@ -62,6 +95,16 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         } catch (RuntimeException ignored) {
             return false;
         }
+    }
+
+    private boolean isTubeNetworkValidated() {
+        if (android.os.Build.VERSION.SDK_INT < 23) return true;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.Network net = cm == null ? null : cm.getActiveNetwork();
+            android.net.NetworkCapabilities caps = net == null ? null : cm.getNetworkCapabilities(net);
+            return caps == null || caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (RuntimeException ignored) { return true; }
     }
 
     private boolean waitForTubeNetwork() {
@@ -98,11 +141,13 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         }
         if (isKnownDisconnected()) {
             mTubeOnlineSamples = 0;
-            Utils.postDelayed(mTubeReconnect, com.liskovsoft.smartyoutubetv2.common.utils.TubeRuntimePolicy.networkDelay(++mTubeNetworkMisses));
+            Utils.postDelayed(mTubeReconnect, com.liskovsoft.smartyoutubetv2.common.utils.TubeRuntimePolicy.recoveryDelay(++mTubeNetworkMisses, video.isLive));
             return;
         }
-        if (!com.liskovsoft.smartyoutubetv2.common.utils.TubeRuntimePolicy.stableNetwork(++mTubeOnlineSamples)) {
-            Utils.postDelayed(mTubeReconnect, 1500);
+        boolean validated = !video.isLive || isTubeNetworkValidated();
+        if (!validated) mTubeOnlineSamples = 0;
+        if (!com.liskovsoft.smartyoutubetv2.common.utils.TubeTurboPolicy.confirmedNetwork(true, validated, video.isLive, ++mTubeOnlineSamples)) {
+            Utils.postDelayed(mTubeReconnect, video.isLive ? com.liskovsoft.smartyoutubetv2.common.utils.TubeTurboPolicy.livePollMs(validated) : 1500);
             return;
         }
         cancelTubeReconnect();
@@ -137,15 +182,26 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
                 String mime = item.getTrack().format.sampleMimeType;
                 long score = com.liskovsoft.smartyoutubetv2.common.utils.TubeNextPolicy.codecScore(failed, mime,
                         item.getWidth(), item.getHeight(), item.getFrameRate(), current.getWidth(), current.getHeight(), current.getFrameRate());
-                if (score < 0 || score <= bestScore) continue;
+                if (score < 0) continue;
                 android.media.MediaFormat format = android.media.MediaFormat.createVideoFormat(mime, item.getWidth(), item.getHeight());
                 // Android 5 decoder lookup rejects a frame-rate key. On newer devices check it too.
                 if (android.os.Build.VERSION.SDK_INT >= 23 && item.getFrameRate() > 0) format.setFloat(android.media.MediaFormat.KEY_FRAME_RATE, item.getFrameRate());
-                if (decoders.findDecoderForFormat(format) != null) { best = item; bestScore = score; }
+                String decoder = decoders.findDecoderForFormat(format);
+                if (decoder == null) continue;
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    for (android.media.MediaCodecInfo codec : decoders.getCodecInfos()) {
+                        if (decoder.equals(codec.getName())) {
+                            if (codec.isHardwareAccelerated()) score += 1000000000000L;
+                            break;
+                        }
+                    }
+                }
+                if (score > bestScore) { best = item; bestScore = score; }
             }
         } catch (RuntimeException ignored) { return false; }
         if (best == null) return false;
         mTubeCodecAttempt = true;
+        com.liskovsoft.smartyoutubetv2.common.utils.TubeSpeedStats.decoderRecovery();
         getPlayerData().setTempVideoFormat(best);
         return true;
     }
@@ -188,6 +244,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onEngineError(int type, int rendererIndex, Throwable error) {
+        stopTubeFreeze();
         Log.e(TAG, "Player error occurred: %s. Trying to fix…", type);
 
         mBufferingDetector.reset();
@@ -271,12 +328,14 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onBuffering() {
+        stopTubeFreeze();
         mTubeRetryBudget.interrupted(SystemClock.elapsedRealtime());
         mBufferingDetector.onStartBuffering();
     }
 
     @Override
     public void onSeekEnd() {
+        stopTubeFreeze();
         mBufferingDetector.reset();
         // Needed to detect additional buffering (e.g. hanged clients).
         // Don't worry this event will be canceled by subsequent onPlay() or onPause() if everything is ok.
@@ -285,6 +344,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onPlay() {
+        scheduleTubeFreeze();
         cancelTubeReconnect();
         mBufferingDetector.onStopBuffering();
         mSabrErrorFixAttempts = 0;
@@ -293,6 +353,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onPause() {
+        stopTubeFreeze();
         mTubeRetryBudget.interrupted(SystemClock.elapsedRealtime());
         cancelTubeReconnect();
         mBufferingDetector.onStopBuffering();
@@ -300,9 +361,11 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onNewVideo(Video item) {
+        stopTubeFreeze();
         String id = item == null ? null : item.videoId;
         if (!java.util.Objects.equals(id, mTubeIncidentVideo)) {
             mTubeIncidentVideo = id;
+            mTubeFreeze.reset(true);
             mTubeRetryBudget.reset();
             mTubeQualityChanges = 0;
             mTubeCodecAttempt = false;
@@ -314,7 +377,9 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onFinish() {
+        stopTubeFreeze();
         mTubeIncidentVideo = null;
+        mTubeFreeze.reset(true);
         mTubeRetryBudget.reset();
         cancelTubeReconnect();
         mBufferingDetector.reset();
@@ -322,6 +387,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
 
     @Override
     public void onEngineReleased() {
+        stopTubeFreeze();
         cancelTubeReconnect();
         mBufferingDetector.reset();
     }

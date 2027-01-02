@@ -1,0 +1,22 @@
+openjdk version "21.0.12.1" 2026-08-18
+OpenJDK Runtime Environment (build 21.0.12.1+1-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.12.1+1-1-deb13u1-Debian, mixed mode, sharing)
+info: kotlinc-jvm 1.9.0 (JRE 21.0.12.1+1-1-deb13u1-Debian)
+g++ (Debian 14.2.0-19) 14.2.0
+x86_64
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+3 warnings
+PASS: 69635 single-ID cases + batch checksum; expected=3072
+TASK single: Java String, one JNI call / ID
+Java current median 46.57 ns/ID; min 26.23; max 193.39
+Kotlin median 115.81 ns/ID; min 28.61; max 153.63
+C++ JNI median 68.65 ns/ID; min 54.49; max 127.78
+Java mask median 12.09 ns/ID; min 8.26; max 20.78
+TASK batch: packed ASCII IDs, one JNI call / 4096
+Java current median 27.53 ns/ID; min 25.32; max 30.45
+Kotlin median 26.29 ns/ID; min 23.97; max 30.54
+C++ JNI median 7.26 ns/ID; min 6.94; max 13.12
+Java mask median 9.01 ns/ID; min 8.25; max 11.70
+Rust NOT RUN: rustc missing; no result.

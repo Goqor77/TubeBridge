@@ -41,6 +41,8 @@ public class ExtendedHeadersSupportFragment extends HeadersSupportFragment {
         if (grid != null) {
             // A long press must not build up a large backlog of pending moves.
             grid.setMaxPendingFocusMoves(2);
+            grid.setInitialPrefetchItemCount(2);
+            grid.setItemViewCacheSize(4);
             // Keep approximately two additional small menu rows ready off screen.
             int extra = Math.round(96 * getResources().getDisplayMetrics().density);
             grid.setExtraLayoutSpace(Math.max(grid.getExtraLayoutSpace(), extra));

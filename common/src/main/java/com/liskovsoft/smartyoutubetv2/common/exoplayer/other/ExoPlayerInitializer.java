@@ -3,9 +3,6 @@ package com.liskovsoft.smartyoutubetv2.common.exoplayer.other;
 import android.content.Context;
 import android.app.ActivityManager;
 import android.os.Process;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
 import com.liskovsoft.smartyoutubetv2.common.utils.TubeFastStartPolicy;
 import com.liskovsoft.smartyoutubetv2.common.prefs.TubePlaybackOptions;
 import com.liskovsoft.smartyoutubetv2.common.utils.TubePerformancePolicy;
@@ -164,16 +161,12 @@ public class ExoPlayerInitializer {
                 if (am != null) {
                     ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
                     am.getMemoryInfo(info);
-                    boolean constrained = mMainUIData.isLiteMode() || com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(mContext) || TubePerformancePolicy.constrained(
-                            info.lowMemory || (Build.VERSION.SDK_INT >= 19 && am.isLowRamDevice()), info.totalMem,
-                            info.availMem, Build.VERSION.SDK_INT >= 23 && !Process.is64Bit());
+                    boolean constrained = mMainUIData.isLiteMode() ||
+                            com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(am, info);
                     String profile = com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemEngine.effective(mContext, constrained);
-                    minBufferMs = maxBufferMs = com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemPolicy.bufferMs(profile);
-                    baseBuilder.setTargetBufferBytes(TubePerformancePolicy.bufferBytes(info.totalMem, info.availMem, "lite".equals(profile)));
-                    // Validated, unmetered link with sufficient estimated capacity. This is
-                    // a conservative eligibility signal, not a measured CDN throughput.
-                    bufferForPlaybackMs = TubeFastStartPolicy.startMs(true,
-                            !info.lowMemory && fastStartNetwork(), profile);
+                    int normalMs = com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemPolicy.bufferMs(profile);
+                    int bytes = TubePerformancePolicy.bufferBytes(info.totalMem, info.availMem, "lite".equals(profile));
+                    return new TubeAdaptiveLoadControl(mContext, normalMs, bytes, profile, !info.lowMemory);
                 }
             } catch (RuntimeException ignored) { /* retain standard buffer */ }
         }
@@ -184,21 +177,6 @@ public class ExoPlayerInitializer {
         //baseBuilder.setAllocator(new DefaultAllocator(true, 16 * 1024));
 
         return baseBuilder.createDefaultLoadControl();
-    }
-
-    private boolean fastStartNetwork() {
-        if (Build.VERSION.SDK_INT < 23) return false;
-        try {
-            ConnectivityManager cm = (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (cm == null) return false;
-            Network network = cm.getActiveNetwork();
-            NetworkCapabilities cap = network == null ? null : cm.getNetworkCapabilities(network);
-            return cap != null && TubeFastStartPolicy.eligibleNetwork(
-                    cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
-                    cm.isActiveNetworkMetered(), cap.getLinkDownstreamBandwidthKbps());
-        } catch (RuntimeException ignored) {
-            return false;
-        }
     }
 
     private void setupVolumeBoost(SimpleExoPlayer player) {

@@ -9,9 +9,10 @@ public final class TubeFastStartPolicy {
         return validated && !metered && downstreamKbps >= 10000;
     }
     public static int startMs(boolean adaptive, boolean eligible, String profile) {
-        if (!adaptive || !eligible) return DEFAULT_START_MS;
-        if ("lite".equals(profile)) return 1800;
-        if ("balanced".equals(profile) || "performance".equals(profile)) return 1500;
-        return DEFAULT_START_MS;
+        return startMs(adaptive, eligible, profile, -1, false);
+    }
+    /** Unknown throughput retains the previous target; measured slow/stalled networks use the original buffer. */
+    public static int startMs(boolean adaptive, boolean eligible, String profile, long measuredBps, boolean recentRebuffer) {
+        return TubeKotlinPolicy.startMs(adaptive, eligible, profile, measuredBps, recentRebuffer);
     }
 }

@@ -1,0 +1,29 @@
+PASS: 720929 exhaustive position/UTF-16 and length/null checks
+PASS: 65704 native engine policy checks
+PASS: 715 speed policy checks
+PASS: 485 turbo policy checks
+PASS: 20000 randomized rolling median sequences; repeated reads, invalid samples, ring wrap.
+test_empty (test_tv_benchmark.Test.test_empty) ... ok
+test_failed (test_tv_benchmark.Test.test_failed) ... ok
+test_legacy (test_tv_benchmark.Test.test_legacy) ... ok
+test_missing (test_tv_benchmark.Test.test_missing) ... ok
+test_no_pss (test_tv_benchmark.Test.test_no_pss) ... ok
+test_pss (test_tv_benchmark.Test.test_pss) ... ok
+test_start (test_tv_benchmark.Test.test_start) ... ok
+test_stats (test_tv_benchmark.Test.test_stats) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
+PASS: Java syntax parsed 30 files (not Android type-check)
+test_gain (test_compare_tv.CompareTests.test_gain) ... ok
+test_missing (test_compare_tv.CompareTests.test_missing) ... ok
+test_model (test_compare_tv.CompareTests.test_model) ... ok
+test_regression (test_compare_tv.CompareTests.test_regression) ... ok
+test_runs (test_compare_tv.CompareTests.test_runs) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK

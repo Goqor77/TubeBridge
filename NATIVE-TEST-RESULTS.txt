@@ -1,0 +1,15 @@
+PASS: 18 diagnostics checks
+PASS: 61 fast-start policy checks
+PASS: 65704 native engine policy checks
+PASS: 20 next policy checks
+PASS: 29 performance policy checks
+PASS: 19 checks
+PASS: 50 runtime policy checks
+PASS: 715 speed policy checks
+PASS: 35 system policy checks
+PASS: 485 turbo policy checks
+70 checks passed
+PASS 21 update policy checks
+PASS: Java syntax parsed 26 files (not Android type-check)
+PASS: log parser UTF-8/UTF-16, median, p90, missing data, filtering (8 checks)
+Total Java policy assertions: 67227 (65536 are character equivalence checks, not device benchmarks).

@@ -47,6 +47,8 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     private boolean mIntroCachePrepared;
     private final List<IntentProcessor> mIntentChain = new ArrayList<>();
     private String mBridgePackageName;
+    private final com.liskovsoft.smartyoutubetv2.common.utils.TubeStartupTasks mTubeStartup =
+            new com.liskovsoft.smartyoutubetv2.common.utils.TubeStartupTasks();
     private final Runnable mRunAppInitTasks = this::runAppInitTasks;
     private final Runnable mCheckForUpdatesTask = this::checkForUpdates;
     private final Runnable mWarmUpCacheTask = () -> YouTubeServiceManager.instance().warmUpCacheIfNeeded();
@@ -71,7 +73,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
 
     public static void unhold() {
         if (sInstance != null) {
-            Utils.removeCallbacks(sInstance.mRunAppInitTasks, sInstance.mCheckForUpdatesTask, sInstance.mWarmUpCacheTask);
+            sInstance.mTubeStartup.close();
         }
         sInstance = null;
     }
@@ -99,7 +101,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
                 AccountsData.instance(getContext()).getAccountPassword() != null) return;
         mIntroCachePrepared = true;
         RxHelper.setupGlobalErrorHandler();
-        Utils.post(mWarmUpCacheTask);
+        mTubeStartup.schedule(mWarmUpCacheTask, 0);
     }
 
     private void runOnceTasks() {
@@ -117,13 +119,17 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         if (!mRunPerInstance) {
             mRunPerInstance = true;
             initIntentChain();
-            if (!mIntroCachePrepared) Utils.post(mWarmUpCacheTask);
-            Utils.postDelayed(mRunAppInitTasks, APP_INIT_DELAY_MS);
+            if (!mIntroCachePrepared && getContext() != null &&
+                    !com.liskovsoft.smartyoutubetv2.common.utils.TubeMemoryGuard.constrained(getContext()) &&
+                    !com.liskovsoft.smartyoutubetv2.common.utils.TubeSystemEngine.safe(getContext()) &&
+                    GeneralData.instance(getContext()).getMasterPassword() == null &&
+                    AccountsData.instance(getContext()).getAccountPassword() == null) mTubeStartup.schedule(mWarmUpCacheTask, 0);
+            mTubeStartup.schedule(mRunAppInitTasks, APP_INIT_DELAY_MS);
         }
     }
 
     private void runPerViewTasks() {
-        Utils.postDelayed(mCheckForUpdatesTask, UPDATES_CHECK_DELAY_MS);
+        mTubeStartup.schedule(mCheckForUpdatesTask, UPDATES_CHECK_DELAY_MS);
         Utils.updateRemoteControlService(getContext());
 
         checkMasterPassword(() -> applyNewIntent(getView().getNewIntent()));

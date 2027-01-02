@@ -1,0 +1,1 @@
+PASS: 20000 randomized rolling median sequences; repeated reads, invalid samples, ring wrap.

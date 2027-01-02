@@ -1,0 +1,3 @@
+PASS: 1000 identical pending startup requests -> 1 execution; distinct task runs; reschedule and close verified
+PASS: 200007 assertions (200000 epoch checks plus concurrency/lifecycle checks)
+PASS: Java 8 ABI compile and epoch smoke check
